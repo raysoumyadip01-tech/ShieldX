@@ -2129,8 +2129,8 @@ function renderSettingsRbac(perms){
   const roles = Object.keys(ROLE_PERMISSIONS);
   const roleSummaries = {
     Administrator: 'Full workspace control, screening, review, audit & settings',
-    Analyst: 'Create screenings, view cases & audit logs (cannot approve/reject)',
-    Reviewer: 'Inspect cases, view audit logs & submit human review decisions',
+    Analyst: 'Create screenings and view own cases (cannot approve/reject or view global audit logs)',
+    Reviewer: 'Inspect cases and submit human review decisions (cannot view global audit logs)',
     Auditor: 'Read-only access to cases and immutable audit logs',
   };
   const allUsers = state.adminUsers || [];

@@ -51,6 +51,7 @@ from ..core.security import (
     hash_password,
     create_access_token,
     decode_access_token,
+    cleanup_expired_revoked_tokens,
 )
 from ..audit import AuditLog
 from ..audit_service import create_audit_event
@@ -104,9 +105,9 @@ def login(
             db,
             action="USER_LOGIN_FAILED",
             result="FAILED",
-            actor_id=str(user.id) if user else credentials.username,
+            actor_id=str(user.id) if user else "anonymous",
             actor_role=user.role if user else "UNKNOWN",
-            details=f"username={credentials.username};reason=inactive_or_missing",
+            details="reason=inactive_or_missing",
         )
         db.commit()
         raise HTTPException(
@@ -463,6 +464,7 @@ dl_vehicle_class: str | None = Form(None),
 
     request_id = str(uuid.uuid4())
 
+    doc_ext = Path(document.filename or "").suffix.lower().lstrip(".") or "unknown"
     create_audit_event(
         db,
         action="DOCUMENT_SUBMITTED",
@@ -470,7 +472,7 @@ dl_vehicle_class: str | None = Form(None),
         request_id=request_id,
         actor_id=str(current_user.id),
         actor_role=current_user.role,
-        details=f"filename={document.filename};document_type={document_type or 'unspecified'}",
+        details=f"ext={doc_ext};document_type={document_type or 'unspecified'}",
     )
     db.commit()
 
@@ -1172,13 +1174,8 @@ dl_vehicle_class: str | None = Form(None),
         db.commit()
 
         raise HTTPException(
-
             status_code=500,
-
-            detail=(
-                f"Processing failed: {exc}"
-            ),
-
+            detail="Document processing failed. Please verify the uploaded files and try again.",
         ) from exc
 
     # ========================================================
@@ -1770,50 +1767,36 @@ def review_learning_sample(
     "/api/v1/dashboard/stats"
 )
 def dashboard_stats(
-    role: Role = Depends(require_permission("audit")),
+    current_user: User = Depends(
+        require_user_with_any_permission("screen", "review", "audit")
+    ),
     db: Session = Depends(get_db),
 ):
-
-    total = (
-        db.query(
-            func.count(Screening.id)
+    base_query = db.query(Screening)
+    if current_user.role == Role.ANALYST.value:
+        base_query = base_query.filter(
+            Screening.submitted_by_user_id == current_user.id
         )
-        .scalar()
-        or 0
-    )
+
+    total = base_query.with_entities(func.count(Screening.id)).scalar() or 0
 
     high = (
-        db.query(
-            func.count(Screening.id)
-        )
-        .filter(
-            Screening.risk_score > 70
-        )
+        base_query.with_entities(func.count(Screening.id))
+        .filter(Screening.risk_score > 70)
         .scalar()
         or 0
     )
 
     review = (
-        db.query(
-            func.count(Screening.id)
-        )
-        .filter(
-            Screening.risk_score.between(
-                31,
-                70,
-            )
-        )
+        base_query.with_entities(func.count(Screening.id))
+        .filter(Screening.risk_score.between(31, 70))
         .scalar()
         or 0
     )
 
     low = (
-        db.query(
-            func.count(Screening.id)
-        )
-        .filter(
-            Screening.risk_score <= 30
-        )
+        base_query.with_entities(func.count(Screening.id))
+        .filter(Screening.risk_score <= 30)
         .scalar()
         or 0
     )
@@ -2413,6 +2396,25 @@ def update_user_role(
         "role": target.role,
         "is_active": target.is_active,
     }
+
+
+@router.post("/api/v1/admin/tokens/cleanup")
+def cleanup_revoked_tokens_endpoint(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_user_with_permission("admin")),
+):
+    """Delete expired RevokedToken records while preserving active revocations."""
+    deleted_count = cleanup_expired_revoked_tokens(db)
+    create_audit_event(
+        db,
+        action="REVOKED_TOKENS_CLEANUP",
+        result="SUCCESS",
+        actor_id=str(current_user.id),
+        actor_role=current_user.role,
+        details=f"deleted_expired={deleted_count}",
+    )
+    db.commit()
+    return {"status": "cleaned", "deleted_expired": deleted_count}
 
 
 # ============================================================

@@ -30,7 +30,7 @@ ROLE_PERMISSIONS = {
     Role.ANALYST: {
         "screen": True,
         "review": False,
-        "audit": True,
+        "audit": False,
         "admin": False,
     },
 

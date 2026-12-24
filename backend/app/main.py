@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router as api_router
-from .database import init_db
+from .core.security import cleanup_expired_revoked_tokens
+from .database import SessionLocal, init_db
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -41,6 +42,14 @@ app.add_middleware(
 @app.on_event("startup")
 def startup():
     init_db()
+    db = SessionLocal()
+    try:
+        cleanup_expired_revoked_tokens(db)
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
 
 app.include_router(api_router)
 

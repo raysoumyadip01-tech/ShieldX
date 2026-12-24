@@ -75,3 +75,21 @@ def decode_access_token(token: str) -> dict:
         JWT_SECRET_KEY,
         algorithms=[JWT_ALGORITHM],
     )
+
+
+def cleanup_expired_revoked_tokens(db, *, now: datetime | None = None) -> int:
+    """Delete only expired RevokedToken rows; preserve active revocations and token_version."""
+    from ..models import RevokedToken
+
+    cutoff = now or datetime.now(timezone.utc)
+    if cutoff.tzinfo is not None:
+        cutoff = cutoff.astimezone(timezone.utc).replace(tzinfo=None)
+    deleted = (
+        db.query(RevokedToken)
+        .filter(
+            RevokedToken.expires_at.isnot(None),
+            RevokedToken.expires_at < cutoff,
+        )
+        .delete(synchronize_session=False)
+    )
+    return int(deleted or 0)

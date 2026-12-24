@@ -31,6 +31,11 @@ def verify_audit_chain(db=None):
 
         for row in rows:
             ts = row.timestamp
+            if ts is None:
+                print(f"EVENT {row.id}: {row.action} | HASH: FAIL | CHAIN: FAIL")
+                overall_pass = False
+                previous_hash = row.event_hash
+                continue
             if ts.tzinfo is None:
                 ts = ts.replace(tzinfo=timezone.utc)
             timestamp_utc = ts.astimezone(timezone.utc).isoformat()
