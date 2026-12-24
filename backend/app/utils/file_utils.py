@@ -117,11 +117,17 @@ def _validate_pdf_page_count(file_path: str) -> None:
         from pypdf import PdfReader
 
         reader = PdfReader(file_path)
+        if reader.is_encrypted:
+            raise ValueError(
+                "Encrypted or password-protected PDF files are not supported."
+            )
         page_count = len(reader.pages)
     except ImportError:
         with open(file_path, "rb") as f:
             raw = f.read()
         page_count = len(re.findall(rb"/Type\s*/Page\b", raw))
+    except ValueError:
+        raise
     except Exception as exc:
         raise ValueError("Invalid or unreadable PDF file.") from exc
 

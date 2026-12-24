@@ -4,14 +4,69 @@ import cv2
 import numpy as np
 from PIL import Image
 
-def pdf_first_page(path: str) -> str:
-    from pdf2image import convert_from_path
-    images = convert_from_path(path, first_page=1, last_page=1, dpi=180)
+def pdf_to_image(path: str, page_number: int = 1) -> str:
+    """Render the target PDF page to a temporary PNG image safely."""
+    try:
+        from pdf2image import convert_from_path
+    except ImportError as exc:
+        raise ValueError("PDF rendering support is not installed on this server.") from exc
+
+    try:
+        images = convert_from_path(
+            path,
+            first_page=page_number,
+            last_page=page_number,
+            dpi=180,
+        )
+    except Exception as exc:
+        raise ValueError(
+            "Unable to render PDF document. Ensure the file is a valid, unencrypted PDF."
+        ) from exc
+
     if not images:
-        raise ValueError("Could not render the PDF.")
-    out = str(Path(path).with_suffix(".png"))
-    images[0].convert("RGB").save(out)
+        raise ValueError("Could not render the PDF document.")
+
+    out = str(Path(path).with_suffix(f".page{page_number}.png"))
+    with images[0] as page_img:
+        page_img.convert("RGB").save(out)
     return out
+
+
+def pdf_to_images(path: str, max_pages: int = 10) -> list[str]:
+    """
+    Sequentially render up to `max_pages` of a PDF into temporary PNGs
+    to bound memory and CPU usage.
+    """
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(path)
+        if reader.is_encrypted:
+            raise ValueError(
+                "Encrypted or password-protected PDF files are not supported."
+            )
+        total_pages = len(reader.pages)
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError("Invalid or unreadable PDF file.") from exc
+
+    if total_pages <= 0:
+        raise ValueError("PDF contains no readable pages.")
+    if total_pages > max_pages:
+        raise ValueError(
+            f"PDF page count ({total_pages}) exceeds maximum allowed ({max_pages} pages)."
+        )
+
+    rendered_paths: list[str] = []
+    for page_num in range(1, total_pages + 1):
+        rendered_paths.append(pdf_to_image(path, page_number=page_num))
+    return rendered_paths
+
+
+def pdf_first_page(path: str) -> str:
+    """Backward-compatible alias for rendering page 1 of a PDF."""
+    return pdf_to_image(path, page_number=1)
 
 def load_image_from_path(path: str):
     img = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)

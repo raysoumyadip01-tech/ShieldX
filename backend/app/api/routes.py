@@ -76,6 +76,7 @@ from ..services.training_service import (
     TrainingDataError,
 )
 from ..utils.file_utils import (
+    MAX_PDF_PAGES,
     allowed_file,
     save_upload_file_tmp,
     validate_upload_content,
@@ -388,6 +389,77 @@ async def health():
     }
 
 
+def _merge_multipage_ocr(page_results: list[dict]) -> dict:
+    """
+    Combine OCR outputs across PDF pages in order without silently overwriting
+    existing extracted fields when multiple pages yield different values.
+    """
+    if not page_results:
+        return {
+            "text": "",
+            "fields": {},
+            "avg_confidence": None,
+            "error": "No OCR results produced.",
+            "engine": "none",
+            "pages_processed": 0,
+        }
+
+    texts = [r.get("text", "") for r in page_results if (r.get("text") or "").strip()]
+    confidences = [
+        float(r["avg_confidence"])
+        for r in page_results
+        if r.get("avg_confidence") is not None
+    ]
+
+    merged_fields: dict = {}
+    additional_fields: dict[str, list[str]] = {}
+    for res in page_results:
+        for key, value in (res.get("fields") or {}).items():
+            if not value:
+                continue
+            if key not in merged_fields:
+                merged_fields[key] = value
+            elif normalize_field(merged_fields[key]) != normalize_field(value):
+                extras = additional_fields.setdefault(key, [str(merged_fields[key])])
+                if str(value) not in extras:
+                    extras.append(str(value))
+
+    if additional_fields:
+        merged_fields["additional_extracted_fields"] = additional_fields
+
+    engines = [r.get("engine") for r in page_results if r.get("engine")]
+    return {
+        "text": "\n\n".join(texts),
+        "fields": merged_fields,
+        "avg_confidence": (
+            sum(confidences) / len(confidences) if confidences else None
+        ),
+        "error": None,
+        "engine": engines[0] if engines else "none",
+        "pages_processed": len(page_results),
+    }
+
+
+def _process_document_ocr(file_path: str) -> tuple[dict, object]:
+    """Preprocess and run OCR across a single image or all pages of a PDF sequentially."""
+    if Path(file_path).suffix.lower() == ".pdf":
+        page_paths = preprocess.pdf_to_images(file_path, max_pages=MAX_PDF_PAGES)
+        page_results: list[dict] = []
+        primary_image = None
+        for idx, page_path in enumerate(page_paths):
+            prepped = preprocess.preprocess_document(page_path)
+            if idx == 0:
+                primary_image = prepped["image"]
+            page_results.append(
+                ocr_service.hybrid_ocr(prepped["image"], source_path=page_path)
+            )
+        return _merge_multipage_ocr(page_results), primary_image
+
+    prepped = preprocess.preprocess_document(file_path)
+    ocr_res = ocr_service.hybrid_ocr(prepped["image"], source_path=file_path)
+    return ocr_res, prepped["image"]
+
+
 # ============================================================
 # DOCUMENT VERIFICATION
 # ============================================================
@@ -604,40 +676,10 @@ dl_vehicle_class: str | None = Form(None),
         )
 
         # ====================================================
-        # PREPARE PRIMARY DOCUMENT
+        # PREPARE & OCR PRIMARY DOCUMENT (FRONT)
         # ====================================================
 
-        process_path = doc_path
-
-        if (
-            Path(doc_path)
-            .suffix
-            .lower()
-            == ".pdf"
-        ):
-
-            process_path = (
-                preprocess.pdf_to_image(
-                    doc_path
-                )
-            )
-
-        prepped_doc = (
-            preprocess.preprocess_document(
-                process_path
-            )
-        )
-
-        # ====================================================
-        # OCR PRIMARY DOCUMENT (FRONT)
-        # ====================================================
-
-        ocr_result = (
-            ocr_service.hybrid_ocr(
-                prepped_doc["image"],
-                source_path=doc_path,
-            )
-        )
+        ocr_result, primary_image = _process_document_ocr(doc_path)
 
         # ====================================================
         # OCR BACK-SIDE DOCUMENT (OPTIONAL, KEPT SEPARATE)
@@ -652,15 +694,7 @@ dl_vehicle_class: str | None = Form(None),
         }
 
         if doc_back_path:
-            back_process_path = doc_back_path
-            if Path(doc_back_path).suffix.lower() == ".pdf":
-                back_process_path = preprocess.pdf_to_image(doc_back_path)
-
-            prepped_back = preprocess.preprocess_document(back_process_path)
-            back_ocr_result = ocr_service.hybrid_ocr(
-                prepped_back["image"],
-                source_path=doc_back_path,
-            )
+            back_ocr_result, _ = _process_document_ocr(doc_back_path)
             back_ocr_payload = {
                 "provided": True,
                 "ocr_confidence": back_ocr_result.get("avg_confidence"),
@@ -702,36 +736,7 @@ dl_vehicle_class: str | None = Form(None),
         # ----------------------------------------------------
 
         if supporting_doc_path:
-
-            supporting_image = (
-                supporting_doc_path
-            )
-
-            if (
-                Path(supporting_doc_path)
-                .suffix
-                .lower()
-                == ".pdf"
-            ):
-
-                supporting_image = (
-                    preprocess.pdf_to_image(
-                        supporting_doc_path
-                    )
-                )
-
-            prepped_supporting = (
-                preprocess.preprocess_document(
-                    supporting_image
-                )
-            )
-
-            supporting_ocr = (
-                ocr_service.hybrid_ocr(
-                    prepped_supporting["image"],
-                    source_path=supporting_doc_path,
-                )
-            )
+            supporting_ocr, _ = _process_document_ocr(supporting_doc_path)
 
             cross_document = compare_documents(
 
@@ -772,7 +777,7 @@ dl_vehicle_class: str | None = Form(None),
 
         anomalies = (
             anomaly_service.analyze_document(
-                prepped_doc["image"],
+                primary_image,
                 source_path=doc_path,
             )
         )
@@ -791,7 +796,7 @@ dl_vehicle_class: str | None = Form(None),
 
             face_result = (
                 face_service.compare_faces(
-                    prepped_doc["image"],
+                    primary_image,
                     selfie_path,
                 )
             )
@@ -1154,6 +1159,25 @@ dl_vehicle_class: str | None = Form(None),
         db.commit()
 
         raise
+
+    except ValueError as exc:
+
+        db.rollback()
+        create_audit_event(
+            db,
+            action="SCREENING_FAILED",
+            result="FAILED",
+            request_id=request_id,
+            actor_id=str(current_user.id),
+            actor_role=current_user.role,
+            details="status=400;reason=validation_or_render_error",
+        )
+        db.commit()
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
 
     # ========================================================
     # GENERAL ERROR
