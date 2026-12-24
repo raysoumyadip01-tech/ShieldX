@@ -1,0 +1,50 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Databases & Dumps
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+shieldx.db
+
+# Uploads, Temporary Files & Logs
+uploads/
+backend/uploads/
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+
+# Local Models & Generated Artifacts
+backend/models/*.joblib
+backend/models/*.pkl
+models/*.joblib
+models/*.pkl
+
+# Backups & Scratch Files
+*.backup
+*_backup.html
+get-pip.py
+test.txt
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Obscura's ShieldX — Intelligent Identity &amp; Document Risk Screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink-900:#0B1524;
+  --ink-800:#0F1D31;
+  --ink-700:#16233A;
+  --ink-600:#233350;
+  --bg:#F3F6FA;
+  --surface:#FFFFFF;
+  --border:#E1E7EF;
+  --border-soft:#EDF1F6;
+  --text:#101828;
+  --text-muted:#5C6B84;
+  --text-faint:#8894A8;
+  --brand:#0AA6A6;
+  --brand-dark:#078282;
+  --brand-darker:#056868;
+  --brand-soft:#E1F6F4;
+  --brand-soft-2:#CFF1EE;
+  --safe:#178A5A;
+  --safe-soft:#E4F8EF;
+  --warn:#B5720C;
+  --warn-soft:#FCF0D9;
+  --danger:#C23434;
+  --danger-soft:#FBE7E7;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.06);
+  --shadow-md:0 4px 14px rgba(16,24,40,.08);
+  --shadow-lg:0 16px 40px rgba(11,21,36,.16);
+  --radius:12px;
+  --radius-sm:8px;
+  --sidebar-w:264px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4,.font-display{font-family:'Space Grotesk','Inter',sans-serif;}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
+a{color:inherit;}
+button{font-family:inherit;}
+::selection{background:var(--brand-soft-2);}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;}
+img{max-width:100%;display:block;}
+
+/* ---------- utility ---------- */
+.hidden{display:none !important;}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.flex{display:flex;}
+.flex-col{display:flex;flex-direction:column;}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.gap-8{gap:8px;} .gap-12{gap:12px;} .gap-16{gap:16px;} .gap-24{gap:24px;}
+.w-full{width:100%;}
+.text-muted{color:var(--text-muted);}
+.text-faint{color:var(--text-faint);}
+.text-sm{font-size:13px;} .text-xs{font-size:11.5px;}
+
+/* ---------- buttons & inputs ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 18px;border-radius:9px;border:1px solid transparent;
+  font-size:14px;font-weight:600;cursor:pointer;
+  transition:background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .15s ease;
+  white-space:nowrap;line-height:1.2;min-height:38px;
+}
+.btn:active:not([disabled]){transform:scale(.985) translateY(1px);}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:var(--shadow-sm);}
+.btn-primary:hover{background:var(--brand-dark);}
+.btn-dark{background:var(--ink-900);color:#fff;}
+.btn-dark:hover{background:var(--ink-700);}
+.btn-outline{background:var(--surface);border-color:var(--border);color:var(--text);}
+.btn-outline:hover{border-color:var(--brand);color:var(--brand-dark);}
+.btn-ghost{background:transparent;color:var(--text-muted);}
+.btn-ghost:hover{background:var(--border-soft);color:var(--text);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{background:#a52a2a;}
+.btn-safe{background:var(--safe);color:#fff;}
+.btn-safe:hover{background:#0f6d46;}
+.btn-warn{background:var(--warn);color:#fff;}
+.btn-warn:hover{background:#8f5a09;}
+.btn-sm{padding:7px 12px;font-size:12.5px;border-radius:7px;}
+.btn-block{width:100%;}
+.btn[disabled]{opacity:.5;cursor:not-allowed;}
+.btn-icon{padding:9px;border-radius:8px;}
+
+label.field-label{display:block;font-size:12.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px;letter-spacing:.01em;}
+.input,select.input,textarea.input{
+  width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;
+  background:var(--surface);font-size:14px;color:var(--text);font-family:inherit;
+  transition:.15s;
+}
+.input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);outline:none;}
+.field{margin-bottom:16px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:640px){.field-row{grid-template-columns:1fr;}}
+
+/* ---------- cards / surfaces ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+.card-pad{padding:20px;}
+.section-title{font-size:15px;font-weight:700;margin:0 0 4px;}
+.section-sub{font-size:12.5px;color:var(--text-muted);margin:0 0 16px;}
+
+/* ---------- badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:100px;font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;}
+.badge-safe{background:var(--safe-soft);color:var(--safe);}
+.badge-warn{background:var(--warn-soft);color:var(--warn);}
+.badge-danger{background:var(--danger-soft);color:var(--danger);}
+.badge-neutral{background:var(--border-soft);color:var(--text-muted);}
+.badge-brand{background:var(--brand-soft);color:var(--brand-dark);}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+
+/* ================= LOGIN ================= */
+.login-wrap{min-height:100vh;display:flex;}
+.login-aside{
+  flex:1.1;background:radial-gradient(circle at 20% 20%,#123047,var(--ink-900) 60%);
+  color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+.login-aside::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:36px 36px;mask-image:radial-gradient(circle at 30% 30%,black,transparent 75%);
+}
+.login-aside > *{position:relative;z-index:1;}
+.brand-mark{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-weight:700;font-size:20px;}
+.brand-glyph{width:34px;height:34px;flex-shrink:0;}
+.login-headline{font-family:'Space Grotesk';font-weight:700;font-size:clamp(28px,3.6vw,42px);line-height:1.12;margin:40px 0 14px;max-width:520px;}
+.login-copy{color:#B7C4D9;font-size:15px;max-width:440px;line-height:1.6;}
+.login-stats{display:flex;gap:36px;margin-top:48px;flex-wrap:wrap;}
+.login-stat b{display:block;font-family:'Space Grotesk';font-size:26px;color:#5EEAD4;}
+.login-stat span{font-size:12px;color:#8FA0BC;}
+.login-form-side{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;background:var(--bg);}
+.login-box{width:100%;max-width:400px;}
+.login-box h2{font-size:24px;margin:0 0 6px;}
+.login-box p.sub{color:var(--text-muted);font-size:13.5px;margin:0 0 28px;}
+.demo-creds{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px;}
+.demo-cred-btn{
+  border:1px dashed var(--border);background:var(--surface);border-radius:8px;
+  padding:10px 8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;
+  color:var(--text-muted);transition:border-color .18s ease, color .18s ease, background-color .18s ease, transform .15s ease;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.demo-cred-btn span.demo-sub{font-size:10.5px;font-weight:500;color:var(--text-faint);}
+.demo-cred-btn:hover{border-color:var(--brand);color:var(--brand-dark);background:var(--brand-soft);}
+.demo-cred-btn:active{transform:scale(.985);}
+.login-error{background:var(--danger-soft);color:var(--danger);padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:16px;display:none;}
+@media (max-width:860px){.login-aside{display:none;}}
+
+/* ================= APP SHELL ================= */
+.app-shell{display:flex;min-height:100vh;}
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;background:var(--ink-900);color:#CBD5E5;
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:60;
+  transition:transform .25s ease;
+}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:20px 20px 16px;font-family:'Space Grotesk';font-weight:700;color:#fff;font-size:18px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sidebar-nav{flex:1;overflow-y:auto;padding:14px 12px;}
+.nav-group-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#5E7191;padding:14px 10px 6px;font-weight:700;}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:8px;font-size:13.6px;font-weight:500;
+  cursor:pointer;margin-bottom:2px;color:#B9C6DC;transition:.12s;
+}
+.nav-item svg{flex-shrink:0;opacity:.85;}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+.nav-item.active{background:linear-gradient(90deg,rgba(10,166,166,.28),rgba(10,166,166,.06));color:#fff;box-shadow:inset 3px 0 0 var(--brand);}
+.sidebar-foot{padding:14px 20px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#5E7191;}
+.sidebar-scrim{display:none;position:fixed;inset:0;background:rgba(8,14,24,.55);z-index:55;}
+
+.main-col{flex:1;margin-left:var(--sidebar-w);min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  height:64px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:40;
+}
+.hamburger{display:none;background:none;border:none;cursor:pointer;padding:8px;margin-right:4px;border-radius:8px;}
+.hamburger:hover{background:var(--border-soft);}
+.topbar-title{font-family:'Space Grotesk';font-weight:700;font-size:17px;}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.user-chip{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:100px;background:var(--border-soft);cursor:pointer;position:relative;}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;flex-shrink:0;}
+.user-chip .uname{font-size:13px;font-weight:600;line-height:1.1;}
+.user-chip .urole{font-size:10.5px;color:var(--text-muted);}
+.user-menu{position:absolute;top:calc(100% + 8px);right:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);width:200px;padding:6px;display:none;z-index:70;}
+.user-menu.open{display:block;}
+.user-menu button{width:100%;text-align:left;padding:9px 10px;border-radius:7px;border:none;background:none;font-size:13px;cursor:pointer;color:var(--text);}
+.user-menu button:hover{background:var(--border-soft);}
+.content{padding:26px 28px 60px;max-width:1400px;width:100%;margin:0 auto;}
+@media (max-width:1100px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-scrim.show{display:block;}
+  .main-col{margin-left:0;}
+  .hamburger{display:inline-flex;align-items:center;}
+  .content{padding:18px 16px 48px;}
+}
+
+/* ================= dashboard ================= */
+.stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+@media (max-width:1200px){.stat-grid{grid-template-columns:repeat(3,1fr);}}
+@media (max-width:640px){.stat-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;}
+.stat-card .stat-label{font-size:11.5px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+.stat-card .stat-val{font-family:'Space Grotesk';font-size:28px;font-weight:700;margin-top:6px;}
+.stat-card .stat-delta{font-size:11.5px;margin-top:4px;font-weight:600;}
+.stat-card .stat-icon{position:absolute;right:14px;top:14px;opacity:.14;}
+.dash-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px;}
+@media (max-width:1000px){.dash-grid{grid-template-columns:1fr;}}
+.chart-box{position:relative;height:230px;}
+.chart-box-sm{position:relative;height:190px;}
+.chart-fallback{height:100%;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--text-muted);font-size:12.5px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;}
+
+/* ================= tables ================= */
+table.data-table{width:100%;border-collapse:collapse;font-size:13.4px;}
+table.data-table th{
+  text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);
+  font-weight:700;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+table.data-table td{padding:12px;border-bottom:1px solid var(--border-soft);vertical-align:middle;}
+table.data-table tbody tr{cursor:pointer;transition:background-color .16s ease;}
+table.data-table tbody tr:hover{background:var(--brand-soft);}
+table.data-table tbody tr:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;background:var(--brand-soft);}
+table.data-table tbody tr.no-hover{cursor:default;}
+table.data-table tbody tr.no-hover:hover{background:transparent;}
+.case-id{font-family:'JetBrains Mono';font-size:12px;color:var(--text-muted);}
+@media (max-width:760px){
+  table.data-table thead{display:none;}
+  table.data-table, table.data-table tbody, table.data-table tr, table.data-table td{display:block;width:100%;}
+  table.data-table tr{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;padding:8px 4px;background:var(--surface);}
+  table.data-table td{border:none;padding:6px 12px;display:flex;justify-content:space-between;gap:10px;text-align:right;}
+  table.data-table td::before{content:attr(data-label);font-size:11px;font-weight:700;color:var(--text-muted);text-align:left;text-transform:uppercase;letter-spacing:.03em;}
+}
+
+/* ================= wizard / pipeline ================= */
+.stepper{display:flex;align-items:center;margin-bottom:26px;flex-wrap:wrap;gap:0;}
+.stepper .step{display:flex;align-items:center;gap:8px;color:var(--text-faint);font-size:12.5px;font-weight:700;}
+.stepper .step .num{width:26px;height:26px;border-radius:50%;background:var(--border-soft);color:var(--text-faint);display:flex;align-items:center;justify-content:center;font-size:12px;}
+.stepper .step.active .num{background:var(--brand);color:#fff;}
+.stepper .step.done .num{background:var(--safe);color:#fff;}
+.stepper .step.active,.stepper .step.done{color:var(--text);}
+.stepper .line{flex:1;height:2px;background:var(--border);margin:0 10px;min-width:24px;}
+.stepper .line.done{background:var(--safe);}
+
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:700px){.upload-grid{grid-template-columns:1fr;}}
+.upload-box{
+  border:1.5px dashed var(--border);border-radius:12px;padding:20px;text-align:center;background:var(--bg);
+  cursor:pointer;transition:.15s;position:relative;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.upload-box:hover{border-color:var(--brand);background:var(--brand-soft);}
+.upload-box.filled{border-style:solid;border-color:var(--safe);background:var(--safe-soft);}
+.upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-box .up-title{font-size:13px;font-weight:700;}
+.upload-box .up-sub{font-size:11.5px;color:var(--text-muted);}
+.upload-thumb{width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:4px;}
+
+.pipeline{display:flex;flex-direction:column;gap:0;margin:20px 0;}
+.pipe-stage{display:flex;gap:14px;padding:14px 4px;position:relative;}
+.pipe-stage .rail{display:flex;flex-direction:column;align-items:center;width:34px;flex-shrink:0;}
+.pipe-stage .rail .circ{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--border-soft);color:var(--text-faint);flex-shrink:0;transition:.2s;}
+.pipe-stage .rail .bar{flex:1;width:2px;background:var(--border);margin:4px 0;min-height:18px;}
+.pipe-stage.done .rail .circ{background:var(--safe-soft);color:var(--safe);}
+.pipe-stage.active .rail .circ{background:var(--brand);color:#fff;box-shadow:0 0 0 5px var(--brand-soft);}
+.pipe-stage.done .rail .bar{background:var(--safe);}
+.pipe-stage .body{flex:1;padding-top:2px;}
+.pipe-stage .p-title{font-size:13.6px;font-weight:700;}
+.pipe-stage .p-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.spinner{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ================= gauge (signature element) ================= */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;}
+.gauge-score{font-family:'Space Grotesk';font-size:38px;font-weight:700;margin-top:-46px;}
+.gauge-verdict{margin-top:2px;}
+.gauge-label{font-size:11px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em;}
+
+/* ================= misc ================= */
+.kv-list{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;}
+@media (max-width:600px){.kv-list{grid-template-columns:1fr;}}
+.kv-item{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px dashed var(--border-soft);}
+.kv-item .k{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;font-weight:700;}
+.kv-item .v{font-size:13.6px;font-weight:600;}
+.factor-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-soft);}
+.factor-row:last-child{border-bottom:none;}
+.factor-name{width:190px;flex-shrink:0;font-size:13px;font-weight:600;}
+.factor-bar-track{flex:1;height:8px;border-radius:5px;background:var(--border-soft);overflow:hidden;}
+.factor-bar-fill{height:100%;border-radius:5px;}
+.factor-pts{width:56px;text-align:right;font-size:12.5px;font-weight:700;flex-shrink:0;}
+@media (max-width:640px){.factor-row{flex-wrap:wrap;}.factor-name{width:100%;}.factor-pts{margin-left:auto;}}
+
+.check-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border-soft);gap:10px;}
+.check-row:last-child{border-bottom:none;}
+.check-left{display:flex;align-items:center;gap:10px;font-size:13.4px;font-weight:600;}
+.check-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto;}
+.tab-btn{padding:11px 16px;font-size:13.4px;font-weight:600;color:var(--text-muted);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.tab-btn.active{color:var(--brand-dark);border-bottom-color:var(--brand);}
+
+.filter-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;align-items:center;}
+.filter-bar .input{width:auto;min-width:150px;}
+.search-input-wrap{position:relative;flex:1;min-width:200px;}
+.search-input-wrap .input{padding-left:34px;}
+.search-input-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:.5;}
+
+.modal-scrim{position:fixed;inset:0;background:rgba(11,21,36,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal-box{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--border);}
+.modal-body{padding:22px;}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;}
+
+.timeline{position:relative;padding-left:26px;}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--border);}
+.tl-item{position:relative;padding-bottom:20px;}
+.tl-item::before{content:"";position:absolute;left:-26px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--brand);border:3px solid var(--brand-soft);}
+.tl-item .tl-title{font-size:13.4px;font-weight:700;}
+.tl-item .tl-meta{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+.tl-item .tl-note{font-size:12.5px;margin-top:5px;background:var(--bg);border-radius:7px;padding:8px 10px;}
+
+.toast-host{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px;max-width:340px;}
+.toast{background:var(--ink-900);color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;animation:toastIn .25s ease;}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.toast.ok{border-left:3px solid var(--safe);}
+.toast.warn{border-left:3px solid var(--warn);}
+.toast.err{border-left:3px solid var(--danger);}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-muted);}
+.progress-track{height:8px;border-radius:5px;background:var(--border-soft);overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-dark));border-radius:5px;transition:width .4s ease;}
+
+.toggle{position:relative;display:inline-block;width:40px;height:22px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle .slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:22px;transition:.2s;}
+.toggle .slider::before{content:"";position:absolute;height:16px;width:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.toggle input:checked + .slider{background:var(--brand);}
+.toggle input:checked + .slider::before{transform:translateX(18px);}
+
+.perm-table{width:100%;border-collapse:collapse;font-size:12.8px;}
+.perm-table th,.perm-table td{padding:10px;text-align:center;border-bottom:1px solid var(--border-soft);}
+.perm-table th{font-size:11px;text-transform:uppercase;color:var(--text-muted);}
+.perm-table td:first-child,.perm-table th:first-child{text-align:left;font-weight:600;}
+
+.slider-range{width:100%;}
+.report-preview{background:#fff;border:1px solid var(--border);border-radius:10px;padding:24px;font-size:12.8px;}
+.report-preview h3{margin-top:0;}
+.hr-line{height:1px;background:var(--border);margin:14px 0;border:none;}
+.print-only{display:none;}
+@media print{
+  body *{visibility:hidden;}
+  #reportPrintArea, #reportPrintArea *{visibility:visible;}
+  #reportPrintArea{position:absolute;top:0;left:0;width:100%;}
+}
+
+/* ---------- restrained motion, skeletons & role UX ---------- */
+@keyframes viewFadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.content-enter{animation:viewFadeIn .2s ease-out;}
+
+@keyframes skeletonShimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.skeleton{
+  background:linear-gradient(90deg,var(--border-soft) 25%,#e3e9f2 50%,var(--border-soft) 75%);
+  background-size:200% 100%;animation:skeletonShimmer 1.4s ease-in-out infinite;border-radius:6px;
+}
+.skeleton-line{height:14px;margin-bottom:10px;}
+.skeleton-line.short{width:45%;}
+.skeleton-line.med{width:72%;}
+.skeleton-card{height:96px;border-radius:var(--radius);}
+
+.status-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border-radius:10px;font-size:12.5px;margin-bottom:16px;
+  border:1px solid var(--border);background:var(--surface);
+}
+.status-banner.demo{background:#FFFBEB;border-color:#F5D08A;color:#8A5600;}
+.status-banner.info{background:var(--brand-soft);border-color:var(--brand-soft-2);color:var(--brand-darker);}
+.status-banner.error{background:var(--danger-soft);border-color:#F3C2C2;color:var(--danger);}
+
+.access-denied-card{
+  max-width:520px;margin:40px auto;text-align:center;padding:36px 28px;
+}
+.access-denied-icon{
+  width:52px;height:52px;border-radius:14px;margin:0 auto 14px;
+  background:var(--danger-soft);color:var(--danger);display:flex;align-items:center;justify-content:center;
+}
+
+.pill-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.pill-tab{
+  padding:7px 13px;border-radius:100px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text-muted);font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.pill-tab:hover{border-color:var(--brand);color:var(--brand-dark);}
+.pill-tab.active{background:var(--ink-900);border-color:var(--ink-900);color:#fff;}
+
+.confirm-summary{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin:12px 0;}
+.confirm-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;}
+.confirm-row span:first-child{color:var(--text-muted);}
+.confirm-row span:last-child{font-weight:600;text-align:right;}
+
+.upload-box.drag-over{border-color:var(--brand);background:var(--brand-soft);transform:scale(1.005);}
+.upload-clear-btn{
+  position:relative;z-index:2;margin-top:4px;padding:4px 10px;font-size:11.5px;
+  border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;
+}
+.upload-clear-btn:hover{border-color:var(--danger);color:var(--danger);}
+.pipeline-error{
+  margin-top:16px;padding:16px;border-radius:10px;border:1px solid #F3C2C2;background:var(--danger-soft);
+  color:var(--danger);display:flex;flex-direction:column;gap:10px;
+}
+.ai-advisory-note{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:9px;
+  background:var(--bg);border:1px solid var(--border);font-size:12.5px;color:var(--text-muted);margin-bottom:14px;
+}
+
+.field-status-row{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:10px 0;border-bottom:1px dashed var(--border-soft);
+}
+.field-status-row:last-child{border-bottom:none;}
+.field-conflict-box{
+  margin-top:4px;padding:6px 9px;border-radius:6px;background:var(--danger-soft);
+  color:var(--danger);font-size:12px;line-height:1.45;
+}
+.evidence-item{
+  padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);
+  margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+}
+.evidence-item:last-child{margin-bottom:0;}
+.upload-req-pill{
+  font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:100px;
+  text-transform:uppercase;letter-spacing:.03em;
+}
+.upload-req-pill.req{background:var(--brand-soft);color:var(--brand-dark);}
+.upload-req-pill.opt{background:var(--border-soft);color:var(--text-muted);}
+
+@media (max-width:640px){
+  .btn{min-height:42px;}
+  .tab-btn{padding:11px 12px;}
+  .demo-creds{grid-template-columns:1fr 1fr;}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:0.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:0.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast-host" id="toastHost"></div>
+<script>
+/* =========================================================================
+   ShieldX — Intelligent Identity & Document Risk Screening
+   Frontend prototype. Deterministic demo logic simulates the analysis
+   pipeline (OCR / tamper detection / identity matching / voice analysis /
+   source verification / risk fusion) that in production is served by a
+   Python + FastAPI backend (PaddleOCR/Tesseract, OpenCV, PostgreSQL).
+   ========================================================================= */
+
+/* ---------------------------- icon set (inline SVG) ---------------------------- */
+const ICONS = {
+  logo: `<svg class="brand-glyph" viewBox="0 0 40 40" fill="none"><path d="M20 3 34 9v11c0 9.4-6 16.7-14 17-8-.3-14-7.6-14-17V9l14-6Z" fill="#0AA6A6"/><path d="M20 3 34 9v11c0 9.4-6 16.7-14 17V3Z" fill="#5EEAD4"/><path d="m14 20 4 4 8-8" stroke="#0B1524" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  dashboard: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>`,
+  scan: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V4a1 1 0 0 1 1-1h3M17 3h3a1 1 0 0 1 1 1v3M21 17v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3"/><line x1="3" y1="12" x2="21" y2="12"/></svg>`,
+  cases: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h3l2 2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>`,
+  audit: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 3H8l1-3Z"/><rect x="4" y="6" width="16" height="15" rx="2"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/></svg>`,
+  settings: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.04-1.56V3a2 2 0 0 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.04H21a2 2 0 0 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>`,
+  bell: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+  menu: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
+  search: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  x: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  alert: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.86 1.8 18a1.6 1.6 0 0 0 1.4 2.4h17.6a1.6 1.6 0 0 0 1.4-2.4L13.7 3.86a1.6 1.6 0 0 0-2.8 0Z"/></svg>`,
+  doc: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>`,
+  mic: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
+  face: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8 15c1 1.2 2.4 2 4 2s3-.8 4-2"/></svg>`,
+  chev: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg>`,
+  shieldcheck: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  plus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  lock: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`,
+};
+function icon(name){ return ICONS[name] || ''; }
+
+/* ---------------------------- deterministic RNG ---------------------------- */
+function strHash(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rngFor(seedStr){ return mulberry32(strHash(seedStr)); }
+function pick(rng, arr){ return arr[Math.floor(rng()*arr.length)]; }
+function rint(rng, min, max){ return Math.floor(rng()*(max-min+1))+min; }
+function fmtDate(d){ const dt = (d instanceof Date)?d:new Date(d); return dt.toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}); }
+function fmtDateTime(d){ const dt=(d instanceof Date)?d:new Date(d); return dt.toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d; }
+function uid(prefix){ return prefix+'-'+Math.random().toString(36).slice(2,8).toUpperCase(); }
+function initials(name){ return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+function clamp(n,a,b){ return Math.max(a,Math.min(b,n)); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------------------- verdict helpers ---------------------------- */
+function verdictFromScore(score){
+  if(score <= 30) return 'Genuine';
+  if(score <= 60) return 'Suspicious';
+  return 'High Risk';
+}
+function verdictColorVar(v){
+  return v==='Genuine' ? '--safe' : v==='Suspicious' ? '--warn' : '--danger';
+}
+function verdictBadgeClass(v){
+  return v==='Genuine' ? 'badge-safe' : v==='Suspicious' ? 'badge-warn' : 'badge-danger';
+}
+function statusBadgeClass(s){
+  if(s==='Approved') return 'badge-safe';
+  if(s==='Rejected') return 'badge-danger';
+  if(s==='Escalated' || s==='Requires Further Verification') return 'badge-warn';
+  return 'badge-brand'; // Pending Review
+}
+
+/* ---------------------------- synthetic demo case actors (non-auth) ---------------------------- */
+const DEMO_CASE_ACTORS = [
+  { name:'Priya Sharma',  role:'Administrator' },
+  { name:'Daniel Okafor', role:'Analyst' },
+  { name:'Lena Fischer',  role:'Reviewer' },
+  { name:'Marcus Lee',    role:'Auditor' },
+];
+
+const ROLE_PERMISSIONS = {
+  'Administrator': { view:true, create:true, review:true, manageUsers:true, viewAudit:true, manageSettings:true },
+  'Analyst':       { view:true, create:true, review:false, manageUsers:false, viewAudit:false, manageSettings:false },
+  'Reviewer':      { view:true, create:false, review:true, manageUsers:false, viewAudit:false, manageSettings:false },
+  'Auditor':       { view:true, create:false, review:false, manageUsers:false, viewAudit:true, manageSettings:false },
+};
+const PERMISSION_LABELS = [
+  ['view','View Cases'], ['create','Create Screening'], ['review','Reviewer Decisions'],
+  ['manageUsers','Manage Users'], ['viewAudit','View Audit Logs'], ['manageSettings','Manage Settings'],
+];
+
+/* ---------------------------- document / risk vocab ---------------------------- */
+const DOC_TYPES = [
+  'Passport',
+  'Visa',
+  'Driver\u2019s License',
+  'Aadhaar Card',
+  'Voter ID',
+  'PAN Card',
+  'Residence Permit'
+];
+const NAMES = ['Rahul Mehta','Aisha Khan','Chen Wei','Maria Gomez','John Carter','Fatima Noor','David Kim','Olivia Brown','Ivan Petrov','Sara Ali','Grace Nakato','Tomás Rivera','Emily Chen','Noah Williams','Yuki Tanaka','Ahmed Hassan','Sofia Rossi','Liam O\u2019Connor','Nadia Osei','Mateus Silva'];
+const COUNTRIES = ['United States','India','United Kingdom','Canada','Germany','Brazil','Nigeria','Japan','UAE','Australia'];
+
+const FACTOR_DEFS = [
+  { key:'tamper',    name:'Document Tamper Score',        weight:25 },
+  { key:'ocr',       name:'OCR Data Consistency',         weight:10 },
+  { key:'identity',  name:'Cross-Document Identity Match', weight:20 },
+  { key:'voice',     name:'Voice Authenticity',           weight:15 },
+  { key:'source',    name:'Authorized Source Verification',weight:20 },
+  { key:'liveness',  name:'Selfie / Liveness Match',       weight:10 },
+];
+
+const SOURCE_CHECKS_DEF = ['National ID Registry','Telecom KYC Database','Sanctions & Watchlist Screen','Address Verification Bureau'];
+/* ---------------------------- authenticated API helper ---------------------------- */
+async function shieldxFetch(url, options = {}) {
+  const token = localStorage.getItem('shieldx_access_token');
+
+  if (!token) {
+    throw new Error('Authentication required. Please sign in again.');
+  }
+
+  const headers = new Headers(options.headers || {});
+  headers.set('Authorization', `Bearer ${token}`);
+
+  const response = await fetch(url, {
+    ...options,
+    headers
+  });
+
+  if (response.status === 401) {
+    localStorage.removeItem('shieldx_access_token');
+    localStorage.removeItem('shieldx_user');
+
+    state.authed = false;
+    state.currentUser = null;
+    state.view = 'dashboard';
+
+    render();
+
+    throw new Error('Your session has expired. Please sign in again.');
+  }
+
+  return response;
+}
+
+/* ---------------------------- global application state ---------------------------- */
+const savedToken = localStorage.getItem('shieldx_access_token');
+const savedUser = localStorage.getItem('shieldx_user');
+
+const state = {
+  authed: !!savedToken && !!savedUser,
+  currentUser: savedUser ? JSON.parse(savedUser) : null,
+  view: 'dashboard',
+  caseFocusId: null,
+  sidebarOpen: false,
+  userMenuOpen: false,
+  cases: [],
+  auditLog: [],
+  adminUsers: [],
+  adminUsersLoaded: false,
+  adminUsersError: null,
+  auditBackend: {
+    items: [],
+    total: 0,
+    page: 1,
+    page_size: 25,
+    total_pages: 1,
+    summary: { total_events: 0, screenings_logged: 0, human_decisions: 0, auth_events: 0, admin_events: 0 },
+    available_actions: [],
+    available_roles: [],
+    available_results: [],
+    loading: false,
+    error: null,
+    loaded: false,
+  },
+  filters: { q:'', risk:'All', status:'All', docType:'All' },
+  casesScope: 'all',
+  wizard: null,
+  isDemoData: false,
+  loadingCases: false,
+  casesError: null,
+  accessDeniedReason: null,
+  confirmModal: null,
+  settings: {
+    mfaEnabled: true,
+    encryptionAtRest: true,
+    tlsInTransit: true,
+    sessionTimeoutMin: 30,
+    retentionDays: 365,
+    anonymizeExports: true,
+    consentRequired: true,
+    rolePerms: JSON.parse(JSON.stringify(ROLE_PERMISSIONS)),
+  },
+  charts: {},
+};
+
+/* =========================================================================
+   DETERMINISTIC "AI" SIMULATION ENGINE
+   All scores are derived from a seed string (e.g. applicant name + id
+   number) via a seeded RNG so that the same inputs always reproduce the
+   same outputs — mirroring a deterministic backend inference call.
+   ========================================================================= */
+function runOcrExtraction(seed, applicant){
+  const rng = rngFor(seed+'|ocr');
+  const conf = () => Math.round((0.82 + rng()*0.17)*100);
+  return {
+    fields: [
+      { label:'Full Name', value: applicant.name, confidence: conf(), matchesInput:true },
+      { label:'Date of Birth', value: applicant.dob, confidence: conf(), matchesInput:true },
+      { label:'Document Number', value: applicant.idNumber, confidence: conf(), matchesInput:true },
+      { label:'Nationality', value: applicant.country, confidence: conf(), matchesInput:true },
+      { label:'Expiry Date', value: fmtDate(new Date(2026+rint(rng,0,6),rint(rng,0,11),rint(rng,1,28))), confidence: conf(), matchesInput:null },
+      { label:'Issuing Authority', value: pick(rng,['Dept. of Immigration','Regional Licensing Office','National Records Office','Passport Office']), confidence: conf(), matchesInput:null },
+    ],
+    avgConfidence: 0,
+  };
+}
+function runTamperAnalysis(seed){
+  const rng = rngFor(seed+'|tamper');
+  const risk = rng(); // 0..1
+  const checks = [
+    { name:'Font & kerning consistency', pass: rng() > risk*0.9 },
+    { name:'Edge & border irregularities', pass: rng() > risk*0.9 },
+    { name:'Metadata / EXIF consistency', pass: rng() > risk*0.85 },
+    { name:'Photo splice / overlay detection', pass: rng() > risk*0.95 },
+    { name:'Security pattern & microprint integrity', pass: rng() > risk },
+  ];
+  const failed = checks.filter(c=>!c.pass).length;
+  const score = clamp(Math.round(risk*100 + failed*4), 0, 100);
+  return { score, checks, flagged: failed>0 };
+}
+function runIdentityMatch(seed){
+  const rng = rngFor(seed+'|identity');
+  const base = 100 - Math.round(rng()*rng()*55);
+  return {
+    score: clamp(base,40,100),
+    fields:[
+      { label:'Name across documents', match: rng()>0.12 },
+      { label:'Date of birth consistency', match: rng()>0.08 },
+      { label:'Document number linkage', match: rng()>0.1 },
+      { label:'Address consistency', match: rng()>0.2 },
+    ],
+  };
+}
+function runVoiceAnalysis(seed, hasVoice){
+  const rng = rngFor(seed+'|voice');
+  if(!hasVoice){
+    return { provided:false, score:null, classification:'Not Submitted', flags:[] };
+  }
+  const synthRisk = rng();
+  const score = clamp(Math.round(100-synthRisk*100),0,100);
+  const classification = score>=70 ? 'Human (Live)' : score>=40 ? 'Uncertain' : 'Likely Synthetic';
+  const flags = [
+    { name:'Spectral artifact detection', pass: rng() > synthRisk*0.9 },
+    { name:'Natural cadence & pitch variance', pass: rng() > synthRisk*0.85 },
+    { name:'Background acoustic consistency', pass: rng() > synthRisk*0.8 },
+    { name:'Liveness challenge response', pass: rng() > synthRisk },
+  ];
+  return { provided:true, score, classification, flags };
+}
+function runSourceVerification(seed){
+  const rng = rngFor(seed+'|source');
+  return SOURCE_CHECKS_DEF.map(name=>{
+    const r = rng();
+    const status = r>0.78 ? 'Mismatch' : r>0.62 ? 'Not Found' : 'Verified';
+    return { name, status, ref: 'REF-'+rint(rng,100000,999999) };
+  });
+}
+function runLiveness(seed){
+  const rng = rngFor(seed+'|liveness');
+  const score = clamp(Math.round(60+rng()*40 - rng()*rng()*35),0,100);
+  return { score, passed: score>=60 };
+}
+
+function computeRiskFusion({ tamper, identity, voice, source, liveness, ocrAvg }){
+  const sourceRiskPct = (()=>{
+    const bad = source.filter(s=>s.status!=='Verified').length;
+    return clamp((bad/source.length)*100, 0, 100);
+  })();
+  const ocrRiskPct = clamp(100-ocrAvg, 0, 100);
+  const voiceRiskPct = voice.provided ? (100-voice.score) : 45; // neutral-ish penalty if not submitted
+  const identityRiskPct = 100-identity.score;
+  const livenessRiskPct = 100-liveness.score;
+  const tamperRiskPct = tamper.score;
+
+  const raw = {
+    tamper: tamperRiskPct, ocr: ocrRiskPct, identity: identityRiskPct,
+    voice: voiceRiskPct, source: sourceRiskPct, liveness: livenessRiskPct,
+  };
+  const factors = FACTOR_DEFS.map(f=>{
+    const riskPct = raw[f.key];
+    const contribution = Math.round((riskPct/100) * f.weight * 10)/10;
+    return { ...f, riskPct: Math.round(riskPct), contribution };
+  });
+  const score = clamp(Math.round(factors.reduce((s,f)=>s+f.contribution,0)), 0, 100);
+  const verdict = verdictFromScore(score);
+  return { score, verdict, factors };
+}
+
+function buildCaseAnalysis(applicant, docs, hasVoice, seedOverride){
+  const seed = seedOverride || (applicant.name+'|'+applicant.idNumber);
+  const ocr = runOcrExtraction(seed, applicant);
+  ocr.avgConfidence = Math.round(ocr.fields.reduce((s,f)=>s+f.confidence,0)/ocr.fields.length);
+  const tamper = runTamperAnalysis(seed);
+  const identity = runIdentityMatch(seed);
+  const voice = runVoiceAnalysis(seed, hasVoice);
+  const source = runSourceVerification(seed);
+  const liveness = runLiveness(seed);
+  const fusion = computeRiskFusion({ tamper, identity, voice, source, liveness, ocrAvg: ocr.avgConfidence });
+  return { seed, ocr, tamper, identity, voice, source, liveness, fusion, docs };
+}
+async function runRealBackendScreening(w, onUploadProgress){
+  const formData = new FormData();
+
+  formData.append('document', w.files.idFront.file);
+
+  if(w.files.idBack){
+    formData.append('document_back', w.files.idBack.file);
+  }
+
+  if(w.files.selfie){
+    formData.append('selfie', w.files.selfie.file);
+  }
+
+  if(w.files.crossDoc){
+    formData.append('supporting_doc', w.files.crossDoc.file);
+  }
+
+  formData.append('applicant_name', w.applicant.name || '');
+  formData.append('applicant_dob', w.applicant.dob || '');
+  formData.append('applicant_id_number', w.applicant.idNumber || '');
+  formData.append('applicant_address', '');
+  formData.append('document_type', w.docType || '');
+
+  formData.append('passport_number', w.applicant.passportNumber || '');
+  formData.append('nationality', w.applicant.nationality || '');
+  formData.append('gender', w.applicant.gender || '');
+  formData.append('passport_expiry', w.applicant.passportExpiry || '');
+
+  formData.append('visa_number', w.applicant.visaNumber || '');
+  formData.append('visa_type', w.applicant.visaType || '');
+  formData.append('visa_entry_validation', w.applicant.visaEntryValidation || '');
+  formData.append('visa_stay_duration', w.applicant.visaStayDuration || '');
+  formData.append('visa_expiry', w.applicant.visaExpiry || '');
+
+  formData.append('aadhaar_number', w.applicant.aadhaarNumber || '');
+
+  formData.append('voter_id_number', w.applicant.voterIdNumber || '');
+  formData.append('voter_state', w.applicant.voterState || '');
+
+  formData.append('pan_number', w.applicant.panNumber || '');
+  formData.append('pan_father_name', w.applicant.panFatherName || '');
+
+  formData.append('dl_number', w.applicant.dlNumber || '');
+  formData.append('dl_state', w.applicant.dlState || '');
+  formData.append('dl_issue_date', w.applicant.dlIssueDate || '');
+  formData.append('dl_valid_till', w.applicant.dlValidTill || '');
+  formData.append('dl_vehicle_class', w.applicant.dlVehicleClass || '');
+
+  const token = localStorage.getItem('shieldx_access_token');
+  if(!token){
+    throw new Error('Authentication required. Please sign in again.');
+  }
+
+  const backend = await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/v1/verify/document', true);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+
+    xhr.upload.onprogress = (evt) => {
+      if(typeof onUploadProgress === 'function' && evt.lengthComputable && evt.total > 0){
+        const pct = Math.min(100, Math.round((evt.loaded / evt.total) * 100));
+        onUploadProgress(pct, false);
+      }
+    };
+    xhr.upload.onload = () => {
+      if(typeof onUploadProgress === 'function'){
+        onUploadProgress(100, true);
+      }
+    };
+
+    xhr.onload = () => {
+      if(xhr.status === 401){
+        localStorage.removeItem('shieldx_access_token');
+        localStorage.removeItem('shieldx_user');
+        state.authed = false;
+        state.currentUser = null;
+        state.view = 'dashboard';
+        render();
+        reject(new Error('Your session has expired. Please sign in again.'));
+        return;
+      }
+
+      let parsed = {};
+      try{ parsed = JSON.parse(xhr.responseText || '{}'); }catch(_){}
+
+      if(xhr.status < 200 || xhr.status >= 300){
+        reject(new Error(parsed.detail || `Backend request failed (${xhr.status})`));
+        return;
+      }
+      resolve(parsed);
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network error while connecting to ShieldX backend.'));
+    };
+
+    xhr.send(formData);
+  });
+
+  return adaptBackendResultToUi(backend, w);
+}
+
+function normalizeFrontendValue(value){
+  if(value == null) return '';
+
+  return String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g,' ');
+}
+
+function buildFrontendDocs(w){
+  return [
+    w.files.idFront
+      ? {
+          type:w.docType || 'Identity Document',
+          filename:w.files.idFront.name
+        }
+      : null,
+
+    w.files.idBack
+      ? {
+          type:(w.docType || 'Identity Document') + ' (back)',
+          filename:w.files.idBack.name
+        }
+      : null,
+
+    w.files.selfie
+      ? {
+          type:'Selfie Photo',
+          filename:w.files.selfie.name
+        }
+      : null,
+
+    w.files.crossDoc
+      ? {
+          type:'Supporting Document',
+          filename:w.files.crossDoc.name
+        }
+      : null,
+  ].filter(Boolean);
+}
+
+function adaptBackendResultToUi(backend,w){
+  const documentFields =
+    backend.document?.extracted_fields || {};
+
+  const ocrConfidence =
+    backend.document?.ocr_confidence != null
+      ? Math.round(backend.document.ocr_confidence * 100)
+      : null;
+
+  const applicantCompareMap = {
+    name: w.applicant?.name || '',
+    date_of_birth: w.applicant?.dob || '',
+    document_number: w.applicant?.idNumber || '',
+    gender: w.applicant?.gender || '',
+  };
+
+  const ocrFieldDefinitions = [
+    ['Full Name','name'],
+    ['Date of Birth','date_of_birth'],
+    ['Document Number','document_number'],
+    ['Gender','gender'],
+    ['Address','address'],
+  ];
+
+  const ocrFields = ocrFieldDefinitions.map(([label,key]) => {
+    const rawVal = documentFields[key];
+    const hasOcr = rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '';
+    const inputVal = applicantCompareMap[key] || '';
+    const hasInput = String(inputVal).trim() !== '';
+
+    let status = 'extracted';
+    let matchesInput = null;
+    if(!hasOcr){
+      status = 'missing';
+    } else if(hasInput){
+      matchesInput = normalizeFrontendValue(rawVal) === normalizeFrontendValue(inputVal);
+      status = matchesInput ? 'matched' : 'conflicting';
+    }
+
+    return {
+      label,
+      key,
+      value: hasOcr ? String(rawVal) : '',
+      inputValue: hasInput ? String(inputVal) : '',
+      confidence: ocrConfidence,
+      status,
+      matchesInput,
+    };
+  });
+
+  const anomalyScore =
+    Number(backend.explanations?.anomaly_score ?? 0);
+
+  const tamperScore =
+    Math.round(anomalyScore * 100);
+
+  const anomalyIndicators =
+    backend.anomalies || [];
+
+  const tamperChecks = [
+    {
+      name:'Document anomaly analysis',
+      pass:anomalyIndicators.length === 0
+    }
+  ];
+
+  const crossDocument =
+    backend.cross_document || {
+      performed:false,
+      score:null,
+      classification:'Not Submitted',
+      matches:[],
+      mismatches:[],
+      unavailable:[]
+    };
+
+  const identityFields = [];
+
+  (crossDocument.matches || []).forEach(match=>{
+    identityFields.push({
+      label:match,
+      match:true
+    });
+  });
+
+  (crossDocument.mismatches || []).forEach(mismatch=>{
+    identityFields.push({
+      label:mismatch,
+      match:false
+    });
+  });
+
+  (crossDocument.unavailable || []).forEach(item=>{
+    identityFields.push({
+      label:item,
+      match:null
+    });
+  });
+
+  const identityScore =
+    crossDocument.score != null
+      ? Number(crossDocument.score)
+      : 0;
+
+  const crossDocProvided =
+    !!crossDocument.performed &&
+    !!w.files.crossDoc;
+
+  const crossDocFlags = [];
+
+  (crossDocument.matches || []).forEach(match=>{
+    crossDocFlags.push({
+      name:match,
+      pass:true
+    });
+  });
+
+  (crossDocument.mismatches || []).forEach(mismatch=>{
+    crossDocFlags.push({
+      name:mismatch,
+      pass:false
+    });
+  });
+
+  const faceSimilarity =
+    backend.face_verification?.similarity;
+
+  const livenessScore =
+    faceSimilarity != null
+      ? Math.round(Number(faceSimilarity) * 100)
+      : 0;
+
+  const livenessChecks = [
+    {
+      name:'Face similarity',
+      pass:
+        faceSimilarity != null &&
+        Number(faceSimilarity) >= 0.60
+    }
+  ];
+
+  const source = [
+  {
+    name:'Authorized Source',
+    status:'Not Connected',
+    ref:'Not connected'
+  }
+];
+
+  const riskScore =
+    Number.isFinite(Number(backend.risk_score))
+      ? Number(backend.risk_score)
+      : 0;
+
+  const verdict =
+    backend.classification || 'REVIEW_REQUIRED';
+
+  const factorDefinitions = [
+    {
+      name:'Document Tamper Score',
+      riskPct:tamperScore
+    },
+    {
+      name:'OCR Data Consistency',
+      riskPct: ocrConfidence != null ? Math.max(0,100-ocrConfidence) : 0
+    },
+    {
+      name:'Cross-Document Identity Match',
+      riskPct:Math.max(0,100-identityScore)
+    },
+    {
+      name:'Cross-Document Verification',
+      riskPct:
+        crossDocProvided
+          ? Math.max(0,100-(Number(crossDocument.score) || 0))
+          : 0
+    },
+    {
+      name:'Authorized Source Verification',
+      riskPct:0
+    },
+    {
+      name:'Selfie / Liveness Match',
+      riskPct:
+        faceSimilarity != null
+          ? Math.max(0,100-livenessScore)
+          : 0
+    },
+  ];
+
+  const totalRawRisk =
+    factorDefinitions.reduce(
+      (sum,factor)=>sum + factor.riskPct,
+      0
+    );
+
+  const factors =
+    factorDefinitions.map(factor=>{
+      const contribution =
+        totalRawRisk > 0
+          ? (factor.riskPct / totalRawRisk) * riskScore
+          : 0;
+
+      return {
+        name:factor.name,
+        riskPct:Math.round(factor.riskPct),
+        contribution
+      };
+    });
+
+  return {
+    seed:
+      backend.request_id ||
+      (w.applicant.name + '|' + w.applicant.idNumber),
+
+    ocr:{
+      fields:ocrFields,
+      avgConfidence:ocrConfidence
+    },
+
+    backOcr: (() => {
+      const b = backend.document_back;
+      if(!b || !b.provided) return { provided:false, avgConfidence:null, fields:[], engine:null };
+      const bFields = b.extracted_fields || {};
+      const bConf = b.ocr_confidence != null ? Math.round(b.ocr_confidence * 100) : null;
+      const mapped = ocrFieldDefinitions.map(([label, key]) => {
+        const rawVal = bFields[key];
+        const hasOcr = rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '';
+        return {
+          label,
+          key,
+          value: hasOcr ? String(rawVal) : '',
+          confidence: bConf,
+          status: hasOcr ? 'extracted' : 'missing',
+        };
+      });
+      return {
+        provided: true,
+        avgConfidence: bConf,
+        fields: mapped,
+        engine: b.engine || null,
+      };
+    })(),
+
+    tamper:{
+      score:tamperScore,
+      checks:tamperChecks,
+      indicators: anomalyIndicators,
+      reasons: backend.explanations?.reasons || [],
+      flagged:anomalyIndicators.length > 0
+    },
+
+    identity:{
+      score:identityScore,
+      fields:identityFields
+    },
+
+    crossDoc:{
+      provided:crossDocProvided,
+      score:crossDocument.score,
+      classification:crossDocument.classification,
+      flags:crossDocFlags
+    },
+
+     source,
+
+    voice:{
+      provided:false,
+      score:0,
+      classification:'Not Submitted'
+    },
+
+    liveness:{
+      score:livenessScore,
+      checks:livenessChecks
+    },
+
+    fusion:{
+      score:riskScore,
+      verdict,
+      factors
+    },
+
+    docs:buildFrontendDocs(w),
+
+    backendResponse:backend
+  };
+}
+/* ---------------------------- demo case seeding ---------------------------- */
+function seedDemoCases(){
+  const cases = [];
+  for(let i=0;i<14;i++){
+    const rng = rngFor('seed-case-'+i);
+    const name = NAMES[i % NAMES.length];
+    const country = pick(rng, COUNTRIES);
+    const docType = pick(rng, DOC_TYPES);
+    const idNumber = (pick(rng,['A','B','C','D','E'])+rint(rng,100000,999999)).toUpperCase();
+    const dob = fmtDate(new Date(rint(rng,1965,2002), rint(rng,0,11), rint(rng,1,28)));
+    const applicant = { name, dob, idNumber, country };
+    const hasVoice = rng() > 0.15;
+    const analysis = buildCaseAnalysis(applicant, [
+      { type: docType, filename: docType.replace(/[^a-zA-Z]/g,'')+'_front.jpg' },
+      { type:'Selfie Photo', filename:'selfie.jpg' },
+    ], hasVoice, 'seed-case-'+i);
+    const submitted = daysAgo(rint(rng,0,29));
+    const analyst = pick(rng, DEMO_CASE_ACTORS.filter(u=>u.role==='Analyst'||u.role==='Administrator'));
+    let status = 'Pending Review';
+    const roll = rng();
+    if(analysis.fusion.verdict==='Genuine') status = roll>0.25 ? 'Approved' : 'Pending Review';
+    else if(analysis.fusion.verdict==='Suspicious') status = roll>0.6 ? 'Escalated' : (roll>0.3 ? 'Pending Review':'Approved');
+    else status = roll>0.35 ? 'Rejected' : 'Escalated';
+
+    const auditTrail = [
+      { time: submitted, actor: analyst.name, role: analyst.role, action:'Screening Submitted', note:`Case created for ${name} (${docType}).` },
+      { time: new Date(submitted.getTime()+6*60000), actor:'ShieldX Engine', role:'System', action:'Risk Fusion Complete', note:`Risk score ${analysis.fusion.score} — ${analysis.fusion.verdict}.` },
+    ];
+    if(status!=='Pending Review'){
+      const reviewer = pick(rng, DEMO_CASE_ACTORS.filter(u=>u.role==='Reviewer'||u.role==='Administrator'));
+      auditTrail.push({ time: new Date(submitted.getTime()+3600000*rint(rng,1,20)), actor:reviewer.name, role:reviewer.role,
+        action: status==='Approved' ? 'Case Approved' : status==='Rejected' ? 'Case Rejected' : 'Case Escalated',
+        note: status==='Approved' ? 'Reviewed and confirmed genuine identity.' : status==='Rejected' ? 'Confirmed fraudulent indicators; application rejected.' : 'Escalated for senior review due to conflicting signals.' });
+    }
+    cases.push({
+      id: 'SX-'+(1000+i),
+      applicant, docType, submitted, status, analysis,
+      riskScore: analysis.fusion.score, riskLevel: analysis.fusion.verdict,
+      analyst: analyst.name, reviewer: status!=='Pending Review' ? auditTrail[auditTrail.length-1].actor : null,
+      auditTrail,
+    });
+  }
+  cases.sort((a,b)=>b.submitted-a.submitted);
+  return cases;
+}
+
+function logAudit(action, note, caseId){
+  state.auditLog.unshift({
+    id: uid('LOG'),
+    time: new Date(),
+    actor: state.currentUser ? state.currentUser.name : 'System',
+    role: state.currentUser ? state.currentUser.role : '-',
+    action, note: note||'', caseId: caseId||null,
+  });
+}
+
+/* =========================================================================
+   TOASTS
+   ========================================================================= */
+function toast(msg, type){
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type||'ok');
+  const ic = type==='err' ? icon('x') : type==='warn' ? icon('alert') : icon('check');
+  el.innerHTML = `<span style="opacity:.85">${ic}</span><span>${esc(msg)}</span>`;
+  host.appendChild(el);
+  setTimeout(()=>{ el.style.transition='.3s'; el.style.opacity='0'; el.style.transform='translateY(6px)'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* =========================================================================
+   RBAC & ROUTER / MAIN RENDER
+   ========================================================================= */
+function getCurrentPerms(){
+  return state.currentUser ? (ROLE_PERMISSIONS[state.currentUser.role] || null) : null;
+}
+
+function hasViewPermission(view, perms){
+  if(!perms) return false;
+  switch(view){
+    case 'dashboard': return true;
+    case 'new-screening': return !!perms.create;
+    case 'cases':
+    case 'case-detail': return !!perms.view;
+    case 'audit': return !!perms.viewAudit;
+    case 'settings': return !!perms.manageSettings;
+    case 'access-denied': return true;
+    default: return true;
+  }
+}
+
+function renderAccessDenied(){
+  const roleName = state.currentUser ? state.currentUser.role : 'Current user';
+  const reason = state.accessDeniedReason || `Your role (${roleName}) does not have permission to access this area.`;
+  return `
+  <div class="card access-denied-card">
+    <div class="access-denied-icon">${icon('lock')}</div>
+    <h2 style="margin:0 0 8px;font-size:20px;">Access Denied</h2>
+    <p class="text-muted text-sm" style="margin:0 0 20px;line-height:1.6;">${esc(reason)}</p>
+    <div class="flex gap-12" style="justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" data-nav="dashboard">Return to Dashboard</button>
+      <button class="btn btn-outline" data-nav="cases">View Permitted Cases</button>
+    </div>
+  </div>`;
+}
+
+function openConfirmModal(cfg){
+  state.confirmModal = cfg;
+  render();
+}
+function closeConfirmModal(){
+  state.confirmModal = null;
+  render();
+}
+function renderConfirmModal(){
+  const m = state.confirmModal;
+  if(!m) return '';
+  return `
+  <div class="modal-scrim" id="confirmModalScrim" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="confirmModalTitle" style="margin:0;font-size:17px;">${esc(m.title)}</h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="confirmModalClose" aria-label="Close dialog">${icon('x')}</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted" style="margin:0 0 12px;line-height:1.55;">${esc(m.message)}</p>
+        ${m.details && m.details.length ? `
+          <div class="confirm-summary">
+            ${m.details.map(([k,v])=>`<div class="confirm-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}
+          </div>` : ''}
+        ${m.notice ? `<div class="ai-advisory-note">${icon('shieldcheck')}<span>${esc(m.notice)}</span></div>` : ''}
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="confirmModalCancel">Cancel</button>
+        <button type="button" class="btn ${m.confirmClass || 'btn-primary'}" id="confirmModalOk">${esc(m.confirmLabel || 'Confirm')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function navigate(view, params){
+  const perms = getCurrentPerms();
+
+  if(!hasViewPermission(view, perms)){
+    const labels = {
+      'new-screening': 'create new screenings',
+      'settings': 'access workspace settings and user management',
+      'audit': 'view audit logs',
+      'cases': 'view cases',
+      'case-detail': 'inspect case details',
+    };
+    const actionDesc = labels[view] || 'open this page';
+    state.accessDeniedReason = `Role "${state.currentUser?.role || 'Unknown'}" is not authorized to ${actionDesc}.`;
+    state.view = 'access-denied';
+    state.sidebarOpen = false;
+    logAudit('Access Denied', `Blocked attempt to access "${view}".`);
+    toast(`Access denied: your role cannot ${actionDesc}.`, 'err');
+    if(view === 'audit') {
+    loadAuditLogsFromBackend().then(()=>render());
+  }
+  if(view === 'settings' && perms?.manageUsers) {
+    loadAdminUsersFromBackend().then(()=>render());
+  }
+
+  window.scrollTo(0,0);
+    render();
+    return;
+  }
+
+  state.accessDeniedReason = null;
+  state.view = view;
+  state.sidebarOpen = false;
+
+  if(params && params.caseId) {
+    state.caseFocusId = params.caseId;
+  }
+  if(params && params.scope) {
+    state.casesScope = params.scope;
+  }
+
+  if(view !== 'new-screening') {
+    state.wizard = null;
+  }
+
+  if(view === 'audit') {
+    loadAuditLogsFromBackend().then(()=>render());
+  }
+  if(view === 'settings' && perms?.manageUsers) {
+    loadAdminUsersFromBackend().then(()=>render());
+  }
+
+  window.scrollTo(0,0);
+  render();
+}
+async function openCase(id){
+  const existingCase = state.cases.find(c => c.id === id);
+
+  if(!existingCase){
+    toast('Case not found.', 'err');
+    return;
+  }
+
+  try{
+    /*
+     * Demo / legacy cases (SX-xxxx) already contain
+     * their complete frontend analysis data.
+     * Do NOT send them to the backend.
+     */
+    const isBackendCase =
+      typeof id === 'string' &&
+      !id.startsWith('SX-');
+
+    if(!isBackendCase){
+      navigate('case-detail', { caseId:id });
+      return;
+    }
+
+    /*
+     * Real backend screening:
+     * fetch the latest details from PostgreSQL/FastAPI.
+     */
+    const response = await shieldxFetch(
+      `/api/v1/screenings/${encodeURIComponent(id)}`
+    );
+
+    if(!response.ok){
+      const errorData = await response.json().catch(()=>({}));
+
+      throw new Error(
+        errorData.detail ||
+        `Failed to load case (${response.status})`
+      );
+    }
+
+    const detail = await response.json();
+
+    existingCase.backendDetail = detail;
+    if (detail.submitted_by_user_id !== undefined) {
+      existingCase.submittedByUserId = detail.submitted_by_user_id;
+    }
+    if (detail.submitted_by_name) {
+      existingCase.analyst = detail.submitted_by_name;
+    }
+    existingCase.status = detail.review_status || 'Pending Review';
+    existingCase.reviewer = detail.reviewed_by_name || null;
+    existingCase.reviewReason = detail.review_reason || null;
+    existingCase.reviewedAt = detail.reviewed_at || null;
+    existingCase.reviewHistory = detail.review_history || [];
+
+    existingCase.riskScore = detail.risk_score;
+
+    existingCase.riskLevel =
+      detail.risk_score >= 70 ? 'High Risk' :
+      detail.risk_score >= 30 ? 'Suspicious' :
+      'Genuine';
+
+    const backendForUi = {
+      ...detail,
+
+      request_id: detail.request_id,
+      risk_score: detail.risk_score,
+      classification: detail.classification,
+
+      document: {
+        ocr_confidence: detail.ocr_confidence,
+        extracted_fields: detail.extracted_fields || {},
+        raw_text: detail.raw_text || ''
+      },
+
+      document_back: detail.document_back || null,
+
+      face_verification: {
+        performed:
+          detail.face_similarity !== null &&
+          detail.face_similarity !== undefined,
+
+        similarity: detail.face_similarity,
+
+        notes:
+          detail.face_similarity !== null &&
+          detail.face_similarity !== undefined
+            ? 'Face verification result received from backend.'
+            : 'Selfie not provided.'
+      },
+
+      anomalies:
+        detail.risk_flags ||
+        detail.anomalies ||
+        [],
+
+      cross_document:
+        detail.cross_document || {
+          performed: false,
+          score: null,
+          classification: 'Not Submitted',
+          matches: [],
+          mismatches: [],
+          unavailable: []
+        }
+    };
+
+    existingCase.analysis = adaptBackendResultToUi(
+      backendForUi,
+      {
+        applicant: existingCase.applicant || {},
+        docType: existingCase.docType || 'Identity Document',
+        files: {}
+      }
+    );
+
+    const reviewAuditEntries = (detail.review_history || [])
+      .slice()
+      .reverse()
+      .map(d => ({
+        time: new Date(d.created_at),
+        actor: d.reviewer_name || `Reviewer #${d.reviewer_id}`,
+        role: d.reviewer_role || 'Reviewer',
+        action: `Case ${d.decision}`,
+        note: d.reason
+      }));
+
+    existingCase.auditTrail = [
+      {
+        time: new Date(detail.created_at),
+        actor: existingCase.analyst || 'ShieldX Engine',
+        role: 'Analyst',
+        action: 'Screening Completed',
+        note:
+          `Backend screening completed with risk score ${detail.risk_score}.`
+      },
+      ...reviewAuditEntries
+    ];
+
+    navigate('case-detail', { caseId:id });
+
+  }catch(error){
+    console.error(
+      'ShieldX case detail loading failed:',
+      error
+    );
+
+    toast(
+      error.message ||
+      'Unable to load case details from backend.',
+      'err'
+    );
+  }
+}
+function render(){
+  const app = document.getElementById('app');
+
+  if(!state.authed){
+    app.innerHTML = renderLogin();
+    attachLoginHandlers();
+    return;
+  }
+
+  app.innerHTML = renderShell();
+  attachShellHandlers();
+}
+
+/* =========================================================================
+   LOGIN VIEW
+   ========================================================================= */
+function renderLogin(){
+  return `
+  <div class="login-wrap">
+    <div class="login-aside">
+      <div class="brand-mark">${icon('logo')} ShieldX</div>
+      <div>
+        <h1 class="login-headline">Intelligent Identity &amp; Document Risk Screening</h1>
+        <p class="login-copy">Detect forged documents, synthetic voices and identity mismatches before they become your problem — with an explainable risk score behind every decision.</p>
+        <div class="login-stats">
+          <div class="login-stat"><b>${state.cases.length ? state.cases.length : 14}+</b><span>Cases screened</span></div>
+          <div class="login-stat"><b>6</b><span>Risk signal engines</span></div>
+          <div class="login-stat"><b>99.9%</b><span>Platform uptime</span></div>
+        </div>
+      </div>
+      <div class="text-xs" style="color:#5E7191;">© ${new Date().getFullYear()} ShieldX Technologies. All rights reserved.</div>
+    </div>
+    <div class="login-form-side">
+      <div class="login-box">
+        <div class="brand-mark" style="margin-bottom:26px;color:var(--ink-900);">${icon('logo')} ShieldX</div>
+        <h2>Sign in to your workspace</h2>
+        <p class="sub">Enter your credentials to access the screening console.</p>
+        <div class="login-error" id="loginError">Invalid username or password.</div>
+        <form id="loginForm">
+          <div class="field">
+            <label class="field-label">Username</label>
+            <input class="input" id="loginUser" placeholder="Enter your username" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label class="field-label">Password</label>
+            <input class="input" id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">${icon('lock')} Sign in securely</button>
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+function attachLoginHandlers(){
+  document.getElementById('loginForm').addEventListener('submit', async e=>{
+    e.preventDefault();
+
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const errorBox = document.getElementById('loginError');
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+
+    errorBox.style.display = 'none';
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Signing in...';
+
+    try {
+      const response = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          username,
+          password
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || 'Invalid username or password.'
+        );
+      }
+
+      // Store the real JWT and authenticated user.
+      localStorage.setItem('shieldx_access_token', data.access_token);
+      localStorage.setItem(
+        'shieldx_user',
+        JSON.stringify(data.user)
+      );
+
+      doLogin(data.user);
+
+    } catch (error) {
+      errorBox.textContent =
+        error.message || 'Unable to sign in. Please try again.';
+      errorBox.style.display = 'block';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `${icon('lock')} Sign in securely`;
+    }
+  });
+}
+async function doLogin(user){
+  state.authed = true;
+  state.currentUser = user;
+  state.view = 'dashboard';
+  state.casesScope = 'all';
+  state.filters = { q:'', risk:'All', status:'All', docType:'All' };
+  state.accessDeniedReason = null;
+  logAudit('Login', `${user.name} (${user.role}) signed in.`);
+  render();
+  toast(`Welcome back, ${user.name.split(' ')[0]}.`, 'ok');
+  await loadCasesFromBackend();
+  if(user.role === 'Auditor' || user.role === 'Administrator'){
+    await loadAuditLogsFromBackend();
+  }
+  if(user.role === 'Administrator'){
+    await loadAdminUsersFromBackend();
+  }
+  render();
+}
+async function doLogout(){
+  if(state.currentUser){
+    try{
+      await shieldxFetch('/api/v1/auth/logout', { method: 'POST' });
+    }catch(_err){
+      // Best-effort server-side logout audit event before clearing local session.
+    }
+    logAudit('Logout', `${state.currentUser.name} signed out.`);
+  }
+
+  // Remove the real authentication session.
+  localStorage.removeItem('shieldx_access_token');
+  localStorage.removeItem('shieldx_user');
+
+  state.authed = false;
+  state.currentUser = null;
+  state.userMenuOpen = false;
+  state.confirmModal = null;
+  state.wizard = null;
+  state.view = 'dashboard';
+  state.auditBackend.loaded = false;
+  state.auditBackend.items = [];
+  state.adminUsers = [];
+  state.adminUsersLoaded = false;
+  state.adminUsersError = null;
+
+  render();
+}
+
+/* =========================================================================
+   APP SHELL
+   ========================================================================= */
+const NAV_ITEMS = [
+  { id:'dashboard', label:'Dashboard', icon:'dashboard' },
+  { id:'new-screening', label:'New Screening', icon:'scan', perm:'create' },
+  { id:'cases', label:'Case Management', icon:'cases', perm:'view' },
+  { id:'audit', label:'Audit Logs', icon:'audit', perm:'viewAudit' },
+  { id:'settings', label:'Settings', icon:'settings', perm:'manageSettings' },
+];
+const VIEW_TITLES = {
+  dashboard:'Dashboard', 'new-screening':'New Screening', cases:'Case Management',
+  'case-detail':'Case Detail', audit:'Audit Logs', settings:'Settings',
+  'access-denied':'Access Denied',
+};
+
+function renderShell(){
+  const perms = getCurrentPerms() || {};
+  const navHtml = NAV_ITEMS.map(item=>{
+    if(item.perm && !perms[item.perm]) return '';
+    return `<div class="nav-item ${state.view===item.id?'active':''}" data-nav="${item.id}" role="button" tabindex="0">${icon(item.icon)}<span>${item.label}</span></div>`;
+  }).join('');
+
+  return `
+  <div class="app-shell">
+    <div class="sidebar-scrim ${state.sidebarOpen?'show':''}" id="sidebarScrim"></div>
+    <aside class="sidebar ${state.sidebarOpen?'open':''}" id="sidebar">
+      <div class="sidebar-brand">${icon('logo')} ShieldX</div>
+      <nav class="sidebar-nav" aria-label="Primary navigation">
+        <div class="nav-group-label">Workspace · ${esc(state.currentUser.role)}</div>
+        ${navHtml}
+      </nav>
+      <div class="sidebar-foot">
+        <div style="display:flex;align-items:center;gap:6px;color:#8FA0BC;">${icon('lock')} AES-256 encrypted session</div>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div class="flex items-center">
+          <button class="hamburger" id="hamburgerBtn" aria-label="Open menu">${icon('menu')}</button>
+          <div class="topbar-title">${VIEW_TITLES[state.view]||''}</div>
+        </div>
+        <div class="topbar-right">
+          ${perms.review ? `
+          <button class="btn-icon btn-ghost" id="notificationBtn" title="Pending reviews" aria-label="Pending reviews" style="position:relative;">
+            ${icon('bell')}
+            ${state.cases.filter(c=>c.status==='Pending Review').length ? '<span style="position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--danger);"></span>' : ''}
+          </button>` : ''}
+          <div class="user-chip" id="userChipBtn" role="button" tabindex="0" aria-haspopup="true" aria-expanded="${state.userMenuOpen?'true':'false'}">
+            <div class="avatar">${initials(state.currentUser.name)}</div>
+            <div>
+              <div class="uname">${esc(state.currentUser.name)}</div>
+              <div class="urole">${esc(state.currentUser.role)}</div>
+            </div>
+            ${icon('chev')}
+            <div class="user-menu ${state.userMenuOpen?'open':''}" id="userMenu">
+              ${perms.manageSettings ? `<button data-nav="settings">${icon('settings')} Settings &amp; RBAC</button>` : ''}
+              <button id="logoutBtn">${icon('x')} Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="content content-enter" id="contentArea">
+        ${renderView()}
+      </div>
+    </div>
+    ${renderConfirmModal()}
+  </div>`;
+}
+
+function renderView(){
+  const perms = getCurrentPerms();
+  if(!hasViewPermission(state.view, perms)){
+    return renderAccessDenied();
+  }
+  switch(state.view){
+    case 'dashboard': return renderDashboard();
+    case 'new-screening': return renderNewScreening();
+    case 'cases': return renderCases();
+    case 'case-detail': return renderCaseDetail();
+    case 'audit': return renderAuditView();
+    case 'settings': return renderSettings();
+    case 'access-denied': return renderAccessDenied();
+    default: return renderDashboard();
+  }
+}
+
+function attachShellHandlers(){
+  document.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=> navigate(el.dataset.nav));
+    el.addEventListener('keydown', e=>{
+      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); navigate(el.dataset.nav); }
+    });
+  });
+  const ham = document.getElementById('hamburgerBtn');
+  if(ham) ham.addEventListener('click', ()=>{ state.sidebarOpen = true; render(); });
+  const scrim = document.getElementById('sidebarScrim');
+  if(scrim) scrim.addEventListener('click', ()=>{ state.sidebarOpen = false; render(); });
+  const chip = document.getElementById('userChipBtn');
+  if(chip){
+    chip.addEventListener('click', (e)=>{ e.stopPropagation(); state.userMenuOpen = !state.userMenuOpen; render(); });
+    chip.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); state.userMenuOpen=!state.userMenuOpen; render(); } });
+  }
+  const notificationBtn = document.getElementById('notificationBtn');
+  if(notificationBtn) notificationBtn.addEventListener('click', ()=>{
+    const pendingCount = state.cases.filter(c=>c.status==='Pending Review').length;
+    if(pendingCount > 0){
+      state.filters.status = 'Pending Review';
+      navigate('cases');
+      toast(`${pendingCount} case${pendingCount===1?'':'s'} awaiting human review.`, 'warn');
+    } else {
+      toast('No pending cases awaiting review.', 'ok');
+    }
+  });
+  const logoutBtn = document.getElementById('logoutBtn');
+  if(logoutBtn) logoutBtn.addEventListener('click', doLogout);
+  document.addEventListener('click', function outsideClose(e){
+    if(state.userMenuOpen && !e.target.closest('.user-chip')){ state.userMenuOpen=false; render(); }
+  }, { once:true });
+
+  if(state.confirmModal){
+    const closeBtn = document.getElementById('confirmModalClose');
+    const cancelBtn = document.getElementById('confirmModalCancel');
+    const okBtn = document.getElementById('confirmModalOk');
+    const mScrim = document.getElementById('confirmModalScrim');
+    if(closeBtn) closeBtn.addEventListener('click', closeConfirmModal);
+    if(cancelBtn) cancelBtn.addEventListener('click', closeConfirmModal);
+    if(mScrim) mScrim.addEventListener('click', e=>{ if(e.target===mScrim) closeConfirmModal(); });
+    if(okBtn) okBtn.addEventListener('click', ()=>{
+      if(okBtn.disabled) return;
+      okBtn.disabled = true;
+      const fn = state.confirmModal?.onConfirm;
+      state.confirmModal = null;
+      render();
+      if(typeof fn === 'function') fn();
+    });
+  }
+
+  attachViewHandlers();
+  renderChartsForView();
+}
+
+function renderCaseDetailCharts(){ /* case detail uses inline bar rows, not canvas charts */ }
+
+/* =========================================================================
+   VIEW EVENT DISPATCHER
+   ========================================================================= */
+function attachViewHandlers(){
+  // generic row-open (dashboard recent cases + case list) with keyboard support
+  document.querySelectorAll('[data-open-case]').forEach(row=>{
+    const id = row.dataset.openCase;
+    row.addEventListener('click', ()=> openCase(id));
+    row.addEventListener('keydown', e=>{
+      if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openCase(id); }
+    });
+  });
+
+  const retryBtn = document.getElementById('retryBackendBtn');
+  if(retryBtn) retryBtn.addEventListener('click', async ()=>{
+    await loadCasesFromBackend();
+    render();
+  });
+
+  document.querySelectorAll('[data-cases-scope]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.casesScope = btn.dataset.casesScope;
+      render();
+    });
+  });
+
+  if(state.view==='new-screening') attachWizardHandlers();
+
+  if(state.view==='cases'){
+    const search = document.getElementById('caseSearch');
+    if(search) search.addEventListener('input', ()=>{ state.filters.q = search.value; render(); });
+    const fr = document.getElementById('filterRisk'); if(fr) fr.addEventListener('change', ()=>{ state.filters.risk=fr.value; render(); });
+    const fs = document.getElementById('filterStatus'); if(fs) fs.addEventListener('change', ()=>{ state.filters.status=fs.value; render(); });
+    const fd = document.getElementById('filterDoc'); if(fd) fd.addEventListener('change', ()=>{ state.filters.docType=fd.value; render(); });
+    const clear = document.getElementById('clearFilters'); if(clear) clear.addEventListener('click', ()=>{ state.filters={q:'',risk:'All',status:'All',docType:'All'}; state.casesScope='all'; render(); });
+  }
+
+  if(state.view==='case-detail'){
+    document.querySelectorAll('[data-tab]').forEach(b=> b.addEventListener('click', ()=>{ caseDetailState.tab=b.dataset.tab; render(); }));
+    const jump = document.querySelector('[data-tab-jump]');
+    if(jump) jump.addEventListener('click', ()=>{ caseDetailState.tab='report'; render(); });
+    document.querySelectorAll('[data-decide]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const c = state.cases.find(x=>x.id===state.caseFocusId);
+        recordReviewDecision(c, b.dataset.decide);
+      });
+    });
+    const dl = document.getElementById('downloadReportBtn');
+    if(dl) dl.addEventListener('click', ()=>{ downloadReport(state.cases.find(x=>x.id===state.caseFocusId)); });
+  }
+
+  if(state.view==='audit'){
+    const refreshAudit = ()=>{ auditFilterState.page = 1; loadAuditLogsFromBackend().then(()=>render()); };
+    const s = document.getElementById('auditSearch'); if(s) s.addEventListener('input', ()=>{ auditFilterState.q=s.value; refreshAudit(); });
+    const a = document.getElementById('auditActionFilter'); if(a) a.addEventListener('change', ()=>{ auditFilterState.action=a.value; refreshAudit(); });
+    const r = document.getElementById('auditRoleFilter'); if(r) r.addEventListener('change', ()=>{ auditFilterState.role=r.value; refreshAudit(); });
+    const res = document.getElementById('auditResultFilter'); if(res) res.addEventListener('change', ()=>{ auditFilterState.result=res.value; refreshAudit(); });
+    const df = document.getElementById('auditDateFrom'); if(df) df.addEventListener('change', ()=>{ auditFilterState.dateFrom=df.value; refreshAudit(); });
+    const dt = document.getElementById('auditDateTo'); if(dt) dt.addEventListener('change', ()=>{ auditFilterState.dateTo=dt.value; refreshAudit(); });
+    const ps = document.getElementById('auditPageSize'); if(ps) ps.addEventListener('change', ()=>{ auditFilterState.pageSize=Number(ps.value)||25; refreshAudit(); });
+    const prevBtn = document.getElementById('auditPrevPage'); if(prevBtn) prevBtn.addEventListener('click', ()=>{ if(auditFilterState.page>1){ auditFilterState.page--; loadAuditLogsFromBackend().then(()=>render()); } });
+    const nextBtn = document.getElementById('auditNextPage'); if(nextBtn) nextBtn.addEventListener('click', ()=>{ if(auditFilterState.page < (state.auditBackend.total_pages||1)){ auditFilterState.page++; loadAuditLogsFromBackend().then(()=>render()); } });
+    const c = document.getElementById('auditClearBtn'); if(c) c.addEventListener('click', ()=>{ auditFilterState={q:'',action:'All',role:'All',result:'All',dateFrom:'',dateTo:'',page:1,pageSize:25}; loadAuditLogsFromBackend().then(()=>render()); });
+  }
+
+  if(state.view==='settings') attachSettingsHandlers();
+}
+
+/* =========================================================================
+   SHARED COMPONENT: risk gauge (signature element)
+   ========================================================================= */
+function gaugeSvg(score, size){
+  size = size || 200;
+  const cx = size/2, cy = size/2, r = size*0.4;
+  const startAngle = Math.PI, endAngle = 0; // semicircle, left to right (top half)
+  function pt(angle, radius){ return [cx + radius*Math.cos(angle), cy - radius*Math.sin(angle)]; }
+  function arcPath(a0, a1, radius){
+    const [x0,y0] = pt(a0, radius), [x1,y1] = pt(a1, radius);
+    const large = Math.abs(a1-a0) > Math.PI ? 1 : 0;
+    return `M ${x0} ${y0} A ${radius} ${radius} 0 ${large} 0 ${x1} ${y1}`;
+  }
+  // 3 zones over the semicircle: genuine(0-30%), suspicious(30-60%), high(60-100%) mapped across PI..0
+  const zones = [
+    { from:0, to:0.30, color:'var(--safe)' },
+    { from:0.30, to:0.60, color:'var(--warn)' },
+    { from:0.60, to:1.0, color:'var(--danger)' },
+  ];
+  const zonePaths = zones.map(z=>{
+    const a0 = Math.PI - z.from*Math.PI, a1 = Math.PI - z.to*Math.PI;
+    return `<path d="${arcPath(a0,a1,r)}" stroke="${z.color}" stroke-width="14" fill="none" stroke-linecap="round" opacity="0.9"/>`;
+  }).join('');
+  const needleAngle = Math.PI - (score/100)*Math.PI;
+  const needleLen = r*0.86;
+  const [nx,ny] = pt(needleAngle, needleLen);
+  return `<svg viewBox="0 0 ${size} ${size*0.62}" width="${size}" height="${size*0.62}">
+    ${zonePaths}
+    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink-900)"/>
+    <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="var(--ink-900)" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+function gaugeBlock(score, verdict, size){
+  return `<div class="gauge-wrap">
+    ${gaugeSvg(score, size||200)}
+    <div class="gauge-score" style="color:var(${verdictColorVar(verdict)})">${score}</div>
+    <div class="gauge-verdict"><span class="badge ${verdictBadgeClass(verdict)}">${verdict}</span></div>
+    <div class="gauge-label">Composite risk score / 100</div>
+  </div>`;
+}
+
+/* =========================================================================
+   AUDIT LOG VIEW
+   ========================================================================= */
+let auditFilterState = { q:'', action:'All', role:'All', result:'All', dateFrom:'', dateTo:'', page:1, pageSize:25 };
+
+async function loadAuditLogsFromBackend(){
+  if(!state.authed) return;
+  const role = state.currentUser?.role;
+  if(role !== 'Auditor' && role !== 'Administrator') return;
+
+  state.auditBackend.loading = true;
+  state.auditBackend.error = null;
+  try{
+    const params = new URLSearchParams();
+    params.set('page', String(auditFilterState.page || 1));
+    params.set('page_size', String(auditFilterState.pageSize || 25));
+    if(auditFilterState.q) params.set('q', auditFilterState.q.trim());
+    if(auditFilterState.action && auditFilterState.action !== 'All') params.set('action', auditFilterState.action);
+    if(auditFilterState.role && auditFilterState.role !== 'All') params.set('actor_role', auditFilterState.role);
+    if(auditFilterState.result && auditFilterState.result !== 'All') params.set('result', auditFilterState.result);
+    if(auditFilterState.dateFrom) params.set('date_from', auditFilterState.dateFrom);
+    if(auditFilterState.dateTo) params.set('date_to', auditFilterState.dateTo);
+
+    const resp = await shieldxFetch(`/api/v1/audit/logs?${params.toString()}`);
+    const data = await resp.json().catch(()=>({}));
+    if(!resp.ok){
+      throw new Error(data.detail || `Failed to load audit logs (${resp.status})`);
+    }
+    state.auditBackend = {
+      items: data.items || [],
+      total: data.total || 0,
+      page: data.page || 1,
+      page_size: data.page_size || 25,
+      total_pages: data.total_pages || 1,
+      summary: data.summary || { total_events: 0, screenings_logged: 0, human_decisions: 0, auth_events: 0, admin_events: 0 },
+      available_actions: data.available_actions || [],
+      available_roles: data.available_roles || [],
+      available_results: data.available_results || [],
+      loading: false,
+      error: null,
+      loaded: true,
+    };
+  }catch(err){
+    state.auditBackend.loading = false;
+    state.auditBackend.error = err.message || 'Unable to load audit logs from backend.';
+  }
+}
+
+function renderAuditView(){
+  const ab = state.auditBackend;
+  const actions = ['All', ...(ab.available_actions || [])];
+  const roles = ['All', ...(ab.available_roles || [])];
+  const results = ['All', ...(ab.available_results || [])];
+  const list = ab.items || [];
+  const summary = ab.summary || {};
+
+  return `
+  <div class="flex justify-between items-center" style="margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:21px;">Audit Logs</h2>
+      <p class="text-muted text-sm" style="margin:0;">Read-only, tamper-evident record of authentication, screenings, human decisions, and administrative actions.</p>
+    </div>
+    <span class="badge badge-neutral">${icon('lock')} Read-Only Ledger</span>
+  </div>
+
+  ${ab.error ? `<div class="card card-pad" style="margin-bottom:16px;border-color:var(--danger);color:var(--danger);">${esc(ab.error)}</div>` : ''}
+
+  <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px;">
+    <div class="stat-card"><div class="stat-label">Total Events</div><div class="stat-val" style="color:var(--brand)">${summary.total_events ?? ab.total}</div><div class="stat-delta text-muted">${ab.total} matching filters</div></div>
+    <div class="stat-card"><div class="stat-label">Screenings Logged</div><div class="stat-val" style="color:var(--ink-900)">${summary.screenings_logged ?? 0}</div><div class="stat-delta text-muted">Submitted &amp; completed</div></div>
+    <div class="stat-card"><div class="stat-label">Human Decisions</div><div class="stat-val" style="color:var(--safe)">${summary.human_decisions ?? 0}</div><div class="stat-delta text-muted">Approve / Verify / Reject</div></div>
+    <div class="stat-card"><div class="stat-label">Auth &amp; Admin</div><div class="stat-val" style="color:var(--ink-900)">${(summary.auth_events ?? 0) + (summary.admin_events ?? 0)}</div><div class="stat-delta text-muted">Sessions &amp; role actions</div></div>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="filter-bar" style="margin-bottom:0;flex-wrap:wrap;">
+      <div class="search-input-wrap">${icon('search')}<input class="input" id="auditSearch" placeholder="Search by actor, action, outcome, case ID, or details…" value="${esc(auditFilterState.q)}"></div>
+      <select class="input" id="auditActionFilter" aria-label="Filter by action">${actions.map(a=>`<option value="${esc(a)}" ${auditFilterState.action===a?'selected':''}>${esc(a==='All'?'All Actions':a)}</option>`).join('')}</select>
+      <select class="input" id="auditRoleFilter" aria-label="Filter by role">${roles.map(r=>`<option value="${esc(r)}" ${auditFilterState.role===r?'selected':''}>${esc(r==='All'?'All Roles':r)}</option>`).join('')}</select>
+      <select class="input" id="auditResultFilter" aria-label="Filter by outcome">${results.map(res=>`<option value="${esc(res)}" ${auditFilterState.result===res?'selected':''}>${esc(res==='All'?'All Outcomes':res)}</option>`).join('')}</select>
+      <input type="date" class="input" id="auditDateFrom" aria-label="From date" value="${esc(auditFilterState.dateFrom)}">
+      <input type="date" class="input" id="auditDateTo" aria-label="To date" value="${esc(auditFilterState.dateTo)}">
+      <button type="button" class="btn btn-ghost btn-sm" id="auditClearBtn">Clear</button>
+    </div>
+  </div>
+  <div class="card card-pad">
+    ${list.length ? `<div class="scroll-x">
+      <table class="data-table">
+        <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Outcome</th><th>Related Case</th><th>Details</th></tr></thead>
+        <tbody>
+          ${list.map(l=>`
+            <tr class="${l.request_id?'':'no-hover'}" ${l.request_id?`data-open-case="${esc(l.request_id)}" tabindex="0" role="button" aria-label="Inspect case ${esc(l.request_id)}"`:''}>
+              <td data-label="Timestamp" class="text-xs text-muted" style="white-space:nowrap;">${fmtDateTime(l.timestamp)}</td>
+              <td data-label="Actor"><strong>${esc(l.actor_name || l.actor_id || 'System')}</strong></td>
+              <td data-label="Role"><span class="badge badge-neutral">${esc(l.actor_role||'-')}</span></td>
+              <td data-label="Action"><span class="badge ${l.action.includes('FAILED')||l.action.includes('Denied')?'badge-danger':l.action.includes('REVIEW')?'badge-safe':'badge-brand'}">${esc(l.action)}</span></td>
+              <td data-label="Outcome"><span class="badge ${String(l.result).includes('FAILED')||String(l.result).includes('Rejected')?'badge-danger':String(l.result).includes('Requires')?'badge-warn':'badge-neutral'}">${esc(l.result||'—')}</span></td>
+              <td data-label="Related Case" class="case-id">${l.request_id ? esc(l.request_id) : '—'}</td>
+              <td data-label="Details" class="text-sm text-muted">${esc(l.details||'—')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex justify-between items-center" style="margin-top:14px;flex-wrap:wrap;gap:10px;">
+      <div class="text-xs text-muted">Page ${ab.page} of ${ab.total_pages} (${ab.total} total matching events)</div>
+      <div class="flex items-center gap-8">
+        <select class="input" id="auditPageSize" aria-label="Page size" style="width:auto;">
+          ${[10,25,50,100].map(sz=>`<option value="${sz}" ${auditFilterState.pageSize===sz?'selected':''}>${sz} / page</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" id="auditPrevPage" ${ab.page<=1?'disabled':''}>Previous</button>
+        <button type="button" class="btn btn-outline btn-sm" id="auditNextPage" ${ab.page>=ab.total_pages?'disabled':''}>Next</button>
+      </div>
+    </div>` : `<div class="empty-state">${icon('audit')}<p>${ab.loading ? 'Loading audit events…' : 'No audit entries match your search criteria.'}</p></div>`}
+  </div>`;
+}
+
+/* =========================================================================
+   SETTINGS VIEW
+   ========================================================================= */
+const settingsState = { tab:'rbac', userQuery:'', userRole:'All' };
+function renderSettings(){
+  const perms = getCurrentPerms() || {};
+  if(!perms.manageSettings){
+    return renderAccessDenied();
+  }
+  const tabs = [['rbac','Users & RBAC'],['security','Security & Encryption'],['privacy','Privacy & Erasure'],['about','System Info']];
+  return `
+  <div class="flex justify-between items-center" style="margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:21px;">Administration &amp; Settings</h2>
+      <p class="text-muted text-sm" style="margin:0;">Manage workspace users, inspect role permissions, and configure security &amp; privacy policies.</p>
+    </div>
+    <span class="badge badge-brand">${icon('shieldcheck')} Administrator Console</span>
+  </div>
+  <div class="tabs">${tabs.map(([id,label])=>`<button type="button" class="tab-btn ${settingsState.tab===id?'active':''}" data-stab="${id}">${label}</button>`).join('')}</div>
+  ${settingsState.tab==='rbac' ? renderSettingsRbac(perms) : ''}
+  ${settingsState.tab==='security' ? renderSettingsSecurity(perms) : ''}
+  ${settingsState.tab==='privacy' ? renderSettingsPrivacy(perms) : ''}
+  ${settingsState.tab==='about' ? renderSettingsAbout() : ''}
+  `;
+}
+
+async function loadAdminUsersFromBackend(){
+  if(!state.authed || state.currentUser?.role !== 'Administrator') return;
+  state.adminUsersError = null;
+  try{
+    const resp = await shieldxFetch('/api/v1/admin/users');
+    const data = await resp.json().catch(()=>([]));
+    if(!resp.ok){
+      throw new Error(data.detail || `Failed to load workspace users (${resp.status})`);
+    }
+    state.adminUsers = Array.isArray(data) ? data : [];
+    state.adminUsersLoaded = true;
+  }catch(err){
+    state.adminUsersError = err.message || 'Unable to load workspace users.';
+  }
+}
+
+function renderSettingsRbac(perms){
+  const roles = Object.keys(ROLE_PERMISSIONS);
+  const roleSummaries = {
+    Administrator: 'Full workspace control, screening, review, audit & settings',
+    Analyst: 'Create screenings, view cases & audit logs (cannot approve/reject)',
+    Reviewer: 'Inspect cases, view audit logs & submit human review decisions',
+    Auditor: 'Read-only access to cases and immutable audit logs',
+  };
+  const allUsers = state.adminUsers || [];
+  const filteredUsers = allUsers.filter(u=>{
+    if(settingsState.userRole!=='All' && u.role!==settingsState.userRole) return false;
+    if(settingsState.userQuery){
+      const q = settingsState.userQuery.toLowerCase();
+      if(!((u.name||'')+' '+(u.username||'')+' '+(u.email||'')+' '+(u.role||'')).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  return `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="flex justify-between items-center" style="margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="section-title">Workspace users (${filteredUsers.length} of ${allUsers.length})</div>
+        <div class="section-sub" style="margin-bottom:0;">Provisioned role accounts from the backend database and their effective access scope.</div>
+      </div>
+    </div>
+    ${state.adminUsersError ? `<div class="text-sm" style="color:var(--danger);margin-bottom:10px;">${esc(state.adminUsersError)}</div>` : ''}
+    <div class="filter-bar">
+      <div class="search-input-wrap">${icon('search')}<input class="input" id="settingsUserSearch" placeholder="Search users by name, username or email…" value="${esc(settingsState.userQuery)}"></div>
+      <select class="input" id="settingsUserRole" aria-label="Filter users by role">
+        ${['All',...roles].map(r=>`<option value="${esc(r)}" ${settingsState.userRole===r?'selected':''}>${esc(r==='All'?'All Roles':r)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="scroll-x">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Email</th><th>Access Scope</th></tr></thead>
+      <tbody>
+        ${filteredUsers.length ? filteredUsers.map(u=>`<tr class="no-hover">
+          <td data-label="Name"><div class="flex items-center gap-8"><div class="avatar" style="width:26px;height:26px;font-size:10.5px;">${initials(u.name)}</div><strong>${esc(u.name)}</strong></div></td>
+          <td data-label="Username" class="mono text-sm">${esc(u.username)}</td>
+          <td data-label="Role"><span class="badge badge-brand">${esc(u.role)}</span></td>
+          <td data-label="Email" class="text-sm text-muted">${esc(u.email)}</td>
+          <td data-label="Access Scope" class="text-xs text-muted">${esc(roleSummaries[u.role]||'')}</td>
+        </tr>`).join('') : `<tr class="no-hover"><td colspan="5" class="text-center text-muted" style="padding:24px;">No users match your filter.</td></tr>`}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="flex justify-between items-center" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="section-title">Role-based access control matrix</div>
+        <div class="section-sub" style="margin-bottom:0;">Authoritative permissions enforced across the ShieldX frontend and FastAPI backend.</div>
+      </div>
+      <span class="badge badge-neutral">${icon('lock')} Policy Enforced</span>
+    </div>
+    <div class="scroll-x" style="margin-top:12px;">
+    <table class="perm-table">
+      <thead><tr><th>Permission</th>${roles.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${PERMISSION_LABELS.map(([key,label])=>`
+          <tr><td>${esc(label)}</td>
+            ${roles.map(r=>{
+              const allowed = !!ROLE_PERMISSIONS[r][key];
+              return `<td><span class="badge ${allowed?'badge-safe':'badge-neutral'}">${allowed?'Allowed':'No'}</span></td>`;
+            }).join('')}
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+function renderSettingsSecurity(perms){
+  const s = state.settings;
+  function toggleRow(id, label, sub, val, disabled){
+    return `<div class="check-row">
+      <div><div class="check-left" style="font-weight:700;">${label}</div><div class="text-xs text-muted" style="margin-top:2px;">${sub}</div></div>
+      <label class="toggle"><input type="checkbox" id="${id}" ${val?'checked':''} ${disabled?'disabled':''}><span class="slider"></span></label>
+    </div>`;
+  }
+  return `
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card card-pad">
+      <div class="section-title">Encryption</div>
+      <div class="section-sub">Data protection posture for stored and in-transit case data.</div>
+      ${toggleRow('toggleEncryptionAtRest','Encryption at rest (AES-256)','All documents, voice samples and case data encrypted on disk.', s.encryptionAtRest, !perms.manageSettings)}
+      ${toggleRow('toggleTls','TLS 1.3 in transit','All API and upload traffic is encrypted end-to-end.', s.tlsInTransit, !perms.manageSettings)}
+      ${toggleRow('toggleMfa','Multi-factor authentication','Require a second factor for Administrator and Reviewer roles.', s.mfaEnabled, !perms.manageSettings)}
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Session policy</div>
+      <div class="section-sub">Controls for idle session handling.</div>
+      <div class="field">
+        <label class="field-label">Session timeout: <strong id="sessionTimeoutVal">${s.sessionTimeoutMin} minutes</strong></label>
+        <input type="range" min="5" max="120" step="5" value="${s.sessionTimeoutMin}" class="slider-range" id="sessionTimeoutSlider" ${perms.manageSettings?'':'disabled'}>
+      </div>
+      <div class="text-xs text-muted">Sessions are automatically terminated after this period of inactivity, requiring re-authentication.</div>
+    </div>
+  </div>
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Encryption status</div>
+    <div class="upload-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+      ${[['Data at rest', s.encryptionAtRest],['Data in transit', s.tlsInTransit],['MFA enforced', s.mfaEnabled]].map(([l,v])=>`
+        <div class="card card-pad" style="border-style:dashed;text-align:center;">
+          <div class="check-icon" style="margin:0 auto 8px;background:${v?'var(--safe-soft)':'var(--danger-soft)'};color:${v?'var(--safe)':'var(--danger)'}">${icon(v?'check':'x')}</div>
+          <div class="text-sm" style="font-weight:700;">${l}</div>
+          <div class="text-xs text-muted">${v?'Active':'Disabled'}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderSettingsPrivacy(perms){
+  const s = state.settings;
+  return `
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card card-pad">
+      <div class="section-title">Data retention</div>
+      <div class="section-sub">How long screening case data is retained before automatic purge.</div>
+      <div class="field">
+        <label class="field-label">Retention period: <strong id="retentionVal">${s.retentionDays} days</strong></label>
+        <input type="range" min="30" max="1095" step="30" value="${s.retentionDays}" class="slider-range" id="retentionSlider" ${perms.manageSettings?'':'disabled'}>
+      </div>
+      <div class="check-row">
+        <div><div class="check-left" style="font-weight:700;">Anonymize exported reports</div><div class="text-xs text-muted">Mask document numbers and DOB in downloaded reports.</div></div>
+        <label class="toggle"><input type="checkbox" id="toggleAnonymize" ${s.anonymizeExports?'checked':''} ${perms.manageSettings?'':'disabled'}><span class="slider"></span></label>
+      </div>
+      <div class="check-row">
+        <div><div class="check-left" style="font-weight:700;">Require applicant consent</div><div class="text-xs text-muted">Block screening submission without recorded consent.</div></div>
+        <label class="toggle"><input type="checkbox" id="toggleConsent" ${s.consentRequired?'checked':''} ${perms.manageSettings?'':'disabled'}><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Right to erasure</div>
+      <div class="section-sub">Anonymize a specific case's personally identifiable information on request.</div>
+      <div class="field">
+        <label class="field-label">Select case</label>
+        <select class="input" id="erasureCaseSelect">
+          ${state.cases.map(c=>`<option value="${c.id}">${c.id} — ${esc(c.applicant.name)}</option>`).join('')}
+        </select>
+      </div>
+      <button class="btn btn-outline btn-block" id="erasureBtn" ${perms.manageSettings?'':'disabled'}>${icon('lock')} Anonymize applicant data</button>
+    </div>
+  </div>`;
+}
+
+function renderSettingsAbout(){
+  return `
+  <div class="card card-pad">
+    <div class="section-title">Platform architecture</div>
+    <div class="section-sub">Reference architecture for the ShieldX identity risk screening platform.</div>
+    <div class="kv-list">
+      <div class="kv-item"><span class="k">Frontend</span><span class="v">React / HTML / CSS / JS, responsive across desktop, tablet and mobile</span></div>
+      <div class="kv-item"><span class="k">Backend API</span><span class="v">Python + FastAPI service layer</span></div>
+      <div class="kv-item"><span class="k">OCR Engine</span><span class="v">PaddleOCR / Tesseract</span></div>
+      <div class="kv-item"><span class="k">Image Forensics</span><span class="v">OpenCV-based tamper &amp; splice detection</span></div>
+      <div class="kv-item"><span class="k">Data Store</span><span class="v">PostgreSQL</span></div>
+      <div class="kv-item"><span class="k">This build</span><span class="v">Interactive prototype — deterministic demo analysis logic</span></div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================================
+   BOOTSTRAP
+   ========================================================================= */
+   async function loadCasesFromBackend(){
+  state.loadingCases = true;
+  state.casesError = null;
+  try{
+    const response = await shieldxFetch('/api/v1/screenings?limit=100');
+
+    if(!response.ok){
+      const errorData = await response.json().catch(()=>({}));
+      throw new Error(
+        errorData.detail || `Failed to load screenings (${response.status})`
+      );
+    }
+
+    const screenings = await response.json();
+
+    state.cases = screenings.map(item => {
+      let riskLevel = 'Genuine';
+
+      if(item.risk_score >= 70){
+        riskLevel = 'High Risk';
+      }else if(item.risk_score >= 30){
+        riskLevel = 'Suspicious';
+      }
+
+      // Never auto-approve based solely on AI model classification; human review is required.
+      const status = item.review_status || 'Pending Review';
+
+      return {
+        id: item.request_id,
+
+        applicant: {
+          name: item.applicant_name || 'Applicant',
+          dob: item.date_of_birth || '',
+          idNumber: item.document_number || '',
+          country: item.country || ''
+        },
+
+        docType: item.document_type || item.filename || 'Document',
+
+        submitted: new Date(item.created_at),
+
+        status,
+
+        riskScore: item.risk_score,
+
+        riskLevel,
+
+        submittedByUserId: item.submitted_by_user_id ?? null,
+
+        analyst: item.submitted_by_name || (item.submitted_by_user_id ? `User #${item.submitted_by_user_id}` : 'ShieldX Engine'),
+
+        reviewer: item.reviewed_by_name || null,
+        reviewReason: item.review_reason || null,
+        reviewedAt: item.reviewed_at || null,
+        reviewHistory: [],
+
+        analysis: adaptBackendResultToUi(
+          {
+            request_id: item.request_id,
+            risk_score: item.risk_score,
+            classification: item.classification,
+
+            document: {
+              ocr_confidence: item.ocr_confidence,
+              extracted_fields: item.extracted_fields || {},
+              raw_text: item.raw_text || ''
+            },
+
+            face_verification: {
+              performed:
+                item.face_similarity !== null &&
+                item.face_similarity !== undefined,
+
+              similarity: item.face_similarity,
+
+              notes:
+                item.face_similarity !== null &&
+                item.face_similarity !== undefined
+                  ? 'Face verification result received from backend.'
+                  : 'Selfie not provided.'
+            },
+
+            anomalies: item.risk_flags || [],
+
+            cross_document:
+              item.cross_document || {
+                performed: false,
+                score: null,
+                classification: 'Not Submitted',
+                matches: [],
+                mismatches: [],
+                unavailable: []
+              }
+          },
+          {
+            applicant: {
+              name: item.applicant_name || 'Backend Screening',
+              dob: item.date_of_birth || '',
+              idNumber: item.document_number || '',
+              country: item.country || ''
+            },
+
+            docType:
+              item.document_type ||
+              item.filename ||
+              'Document',
+
+            files: {}
+          }
+        ),
+
+        auditTrail: [
+          {
+            time: new Date(item.created_at),
+            actor: 'ShieldX Engine',
+            role: 'System',
+            action: 'Screening Completed',
+            note: `Backend screening completed with risk score ${item.risk_score}.`
+          }
+        ]
+      };
+    });
+
+    state.isDemoData = false;
+    state.casesError = null;
+    syncAuditLogFromCases();
+
+    console.log(
+      `ShieldX: loaded ${state.cases.length} real screenings from backend.`
+    );
+
+  }catch(error){
+    console.error('ShieldX backend loading failed:', error);
+
+    state.cases = seedDemoCases();
+    state.isDemoData = true;
+    state.casesError = error.message || 'Backend screening endpoint unavailable.';
+    syncAuditLogFromCases();
+
+    toast(
+      'Showing simulated demo data (live screening list unavailable).',
+      'warn'
+    );
+  } finally {
+    state.loadingCases = false;
+  }
+}
+
+function syncAuditLogFromCases(){
+  if(state.auditLog.length > 3) return;
+  const derived = [];
+  state.cases.forEach(c=>{
+    (c.auditTrail || []).forEach(ev=>{
+      derived.push({
+        id: uid('LOG'),
+        time: ev.time,
+        actor: ev.actor,
+        role: ev.role,
+        action: ev.action,
+        note: ev.note,
+        caseId: c.id,
+      });
+    });
+  });
+  derived.sort((a,b)=>new Date(b.time)-new Date(a.time));
+  state.auditLog = [...state.auditLog, ...derived];
+}
+async function initApp(){
+  logAudit('System Initialized', 'ShieldX workspace initialized.');
+
+  if(state.authed){
+    await loadCasesFromBackend();
+    if(state.currentUser?.role === 'Auditor' || state.currentUser?.role === 'Administrator'){
+      await loadAuditLogsFromBackend();
+    }
+    if(state.currentUser?.role === 'Administrator'){
+      await loadAdminUsersFromBackend();
+    }
+  }else{
+    state.cases = seedDemoCases();
+  }
+
+  render();
+}
+
+initApp();
+
+function attachSettingsHandlers(){
+  document.querySelectorAll('[data-stab]').forEach(b=> b.addEventListener('click', ()=>{ settingsState.tab = b.dataset.stab; render(); }));
+  const uSearch = document.getElementById('settingsUserSearch');
+  if(uSearch) uSearch.addEventListener('input', ()=>{ settingsState.userQuery = uSearch.value; render(); });
+  const uRole = document.getElementById('settingsUserRole');
+  if(uRole) uRole.addEventListener('change', ()=>{ settingsState.userRole = uRole.value; render(); });
+
+  const bindToggle = (id, path, label)=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('change', ()=>{
+      const nextVal = el.checked;
+      if(!nextVal){
+        el.checked = true;
+        openConfirmModal({
+          title: `Disable ${label}?`,
+          message: `Disabling "${label}" reduces workspace security posture. Confirm this administrative change.`,
+          details: [['Setting', label], ['New State', 'Disabled'], ['Actor', state.currentUser.name]],
+          confirmLabel: 'Disable Control',
+          confirmClass: 'btn-danger',
+          onConfirm: ()=>{
+            state.settings[path] = false;
+            logAudit('Settings Updated', `${label} disabled by ${state.currentUser.name}.`);
+            toast(`${label} disabled.`, 'warn');
+            render();
+          }
+        });
+        return;
+      }
+      state.settings[path] = true;
+      logAudit('Settings Updated', `${label} enabled.`);
+      toast(`${label} enabled.`, 'ok');
+      render();
+    });
+  };
+  bindToggle('toggleEncryptionAtRest','encryptionAtRest','Encryption at rest (AES-256)');
+  bindToggle('toggleTls','tlsInTransit','TLS 1.3 in transit');
+  bindToggle('toggleMfa','mfaEnabled','Multi-factor authentication');
+  bindToggle('toggleAnonymize','anonymizeExports','Anonymize exported reports');
+  bindToggle('toggleConsent','consentRequired','Require applicant consent');
+  const timeoutSlider = document.getElementById('sessionTimeoutSlider');
+  if(timeoutSlider) timeoutSlider.addEventListener('input', ()=>{ document.getElementById('sessionTimeoutVal').textContent = timeoutSlider.value+' minutes'; state.settings.sessionTimeoutMin = +timeoutSlider.value; });
+  const retentionSlider = document.getElementById('retentionSlider');
+  if(retentionSlider) retentionSlider.addEventListener('input', ()=>{ document.getElementById('retentionVal').textContent = retentionSlider.value+' days'; state.settings.retentionDays = +retentionSlider.value; });
+  const erasureBtn = document.getElementById('erasureBtn');
+  if(erasureBtn) erasureBtn.addEventListener('click', ()=>{
+    const id = document.getElementById('erasureCaseSelect').value;
+    const c = state.cases.find(x=>x.id===id);
+    if(!c) return;
+    openConfirmModal({
+      title: 'Confirm Right to Erasure',
+      message: 'This sensitive administrative action will anonymize the applicant’s personally identifiable information (name, document number, DOB) in the active workspace and record the event in the audit trail.',
+      details: [['Case ID', c.id], ['Applicant', c.applicant.name], ['Document Type', c.docType]],
+      confirmLabel: 'Anonymize Applicant Data',
+      confirmClass: 'btn-danger',
+      onConfirm: ()=>{
+        c.applicant.name = 'ANONYMIZED';
+        c.applicant.idNumber = '••••••••';
+        c.applicant.dob = '••••••••';
+        c.auditTrail.push({ time:new Date(), actor:state.currentUser.name, role:state.currentUser.role, action:'Data Anonymized', note:`Applicant PII anonymized per erasure request for ${id}.` });
+        logAudit('Data Anonymized', `PII anonymized for case ${id}.`, id);
+        toast(`Case ${id} anonymized.`, 'ok');
+        render();
+      }
+    });
+  });
+}
+
+/* =========================================================================
+   CASE DETAIL
+   ========================================================================= */
+const caseDetailState = { tab:'overview' };
+
+function renderCaseDetail(){
+  const c = state.cases.find(x=>x.id===state.caseFocusId);
+  if(!c){
+    return `<div class="empty-state">${icon('alert')}<p>Case not found.</p><button class="btn btn-outline" data-nav="cases">Back to cases</button></div>`;
+  }
+  const r = c.analysis;
+  const perms = ROLE_PERMISSIONS[state.currentUser.role];
+  const tabs = [['overview','Overview'],['analysis','Analysis'],['audit','Audit Trail'],['report','Report']];
+
+  return `
+  <div class="flex justify-between items-center" style="margin-bottom:10px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <button class="btn btn-ghost btn-sm" data-nav="cases" style="margin-bottom:8px;padding-left:0;">${icon('chev').replace('polyline points="9 18 15 12 9 6"','polyline points="15 18 9 12 15 6"')} Back to cases</button>
+      <div class="flex items-center gap-12" style="flex-wrap:wrap;">
+        <h2 style="margin:0;font-size:21px;">${esc(c.applicant.name)}</h2>
+        <span class="case-id">${c.id}</span>
+        <span class="badge ${verdictBadgeClass(c.riskLevel)}">${c.riskLevel}</span>
+        <span class="badge ${statusBadgeClass(c.status)}">${c.status}</span>
+      </div>
+    </div>
+    <div class="flex gap-12">
+      <button class="btn btn-outline" data-tab-jump="report">${icon('download')} Generate Report</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    ${tabs.map(([id,label])=>`<button class="tab-btn ${caseDetailState.tab===id?'active':''}" data-tab="${id}">${label}</button>`).join('')}
+  </div>
+
+  ${caseDetailState.tab==='overview' ? renderCaseOverviewTab(c, perms) : ''}
+  ${caseDetailState.tab==='analysis' ? renderCaseAnalysisTab(c) : ''}
+  ${caseDetailState.tab==='audit' ? renderCaseAuditTab(c) : ''}
+  ${caseDetailState.tab==='report' ? renderCaseReportTab(c) : ''}
+  `;
+}
+
+function renderCaseOverviewTab(c, perms){
+  const r = c.analysis;
+  return `
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px;">
+    <div class="card card-pad">
+      <div class="section-title">Applicant information</div>
+      <div class="kv-list">
+        <div class="kv-item"><span class="k">Full name</span><span class="v">${esc(c.applicant.name)}</span></div>
+        <div class="kv-item"><span class="k">Date of birth</span><span class="v">${esc(c.applicant.dob)}</span></div>
+        <div class="kv-item"><span class="k">Document number</span><span class="v mono">${esc(c.applicant.idNumber)}</span></div>
+        <div class="kv-item"><span class="k">Country / region</span><span class="v">${esc(c.applicant.country)}</span></div>
+        <div class="kv-item"><span class="k">Document type</span><span class="v">${c.docType}</span></div>
+        <div class="kv-item"><span class="k">Submitted</span><span class="v">${fmtDateTime(c.submitted)}</span></div>
+        <div class="kv-item"><span class="k">Analyst</span><span class="v">${esc(c.analyst)}</span></div>
+        <div class="kv-item"><span class="k">Reviewer</span><span class="v">${esc(c.reviewer||'Unassigned')}</span></div>
+        ${c.reviewedAt ? `<div class="kv-item"><span class="k">Reviewed at</span><span class="v">${fmtDateTime(c.reviewedAt)}</span></div>` : ''}
+        ${c.reviewReason ? `<div class="kv-item"><span class="k">Latest review reason</span><span class="v">${esc(c.reviewReason)}</span></div>` : ''}
+      </div>
+    </div>
+    <div class="card card-pad flex-col items-center" style="justify-content:center;">
+      ${gaugeBlock(c.riskScore, c.riskLevel, 220)}
+    </div>
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="section-title">Risk factor breakdown</div>
+    <div class="section-sub">Explainable contribution of each signal engine to the final score.</div>
+    ${r.fusion.factors.map(fc=>`
+      <div class="factor-row">
+        <div class="factor-name">${fc.name}</div>
+        <div class="factor-bar-track"><div class="factor-bar-fill" style="width:${fc.riskPct}%;background:${fc.riskPct>60?'var(--danger)':fc.riskPct>30?'var(--warn)':'var(--safe)'}"></div></div>
+        <div class="factor-pts">+${fc.contribution.toFixed(1)}</div>
+      </div>`).join('')}
+  </div>
+
+  ${(c.reviewHistory && c.reviewHistory.length) ? `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="section-title">Human decision history</div>
+    <div class="section-sub">Persisted reviewer decisions recorded in the database.</div>
+    ${c.reviewHistory.map(d=>`
+      <div class="evidence-item">
+        <div>
+          <div class="text-sm" style="font-weight:600;">
+            ${esc(d.reviewer_name || 'Reviewer')} <span class="text-xs text-faint">(${esc(d.reviewer_role || 'Reviewer')})</span>
+          </div>
+          <div class="text-xs text-muted" style="margin-top:3px;">${esc(d.reason)}</div>
+          <div class="text-xs text-faint" style="margin-top:3px;">${fmtDateTime(d.created_at)}${d.previous_status ? ' · Previous: '+esc(d.previous_status) : ''}</div>
+        </div>
+        <span class="badge ${statusBadgeClass(d.decision)}">${esc(d.decision)}</span>
+      </div>`).join('')}
+  </div>` : ''}
+
+  ${perms.review ? `
+  <div class="card card-pad">
+    <div class="section-title">Human review decision</div>
+    <div class="section-sub">Record or update the human disposition for this case. Every decision requires a reason, confirmation, and is persisted to the database.</div>
+    <div class="ai-advisory-note">
+      ${icon('shieldcheck')}
+      <span><strong>AI Advisory Notice:</strong> Automated risk score (<strong>${c.riskScore}/100 — ${esc(c.riskLevel)}</strong>) is advisory only. Never approve, reject, or flag solely on the AI score without inspecting the extracted fields and forensic evidence.</span>
+    </div>
+    <div class="field"><textarea class="input" id="caseReviewNote" rows="2" placeholder="Add a review reason/comment (required for all decisions)"></textarea></div>
+    <div class="flex gap-12" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-safe btn-sm" data-decide="Approved">${icon('check')} Approve</button>
+      <button type="button" class="btn btn-warn btn-sm" data-decide="Requires Further Verification">${icon('alert')} Requires Further Verification</button>
+      <button type="button" class="btn btn-danger btn-sm" data-decide="Rejected">${icon('x')} Reject</button>
+    </div>
+  </div>` : `<div class="card card-pad text-sm text-muted flex items-center gap-8">${icon('lock')} <span>Your role (<strong>${esc(state.currentUser.role)}</strong>) has read-only access to review decisions.</span></div>`}
+  `;
+}
+
+function renderCaseAnalysisTab(c){
+  return renderAnalysisSections(c.analysis);
+}
+
+function renderCaseAuditTab(c){
+  return `
+  <div class="card card-pad">
+    <div class="section-title">Case audit trail</div>
+    <div class="section-sub">Immutable, timestamped record of every automated and human action on this case.</div>
+    <div class="timeline" style="margin-top:16px;">
+      ${c.auditTrail.slice().reverse().map(t=>`
+        <div class="tl-item">
+          <div class="tl-title">${t.action} <span class="text-faint text-xs">— ${esc(t.actor)} (${t.role})</span></div>
+          <div class="tl-meta">${fmtDateTime(t.time)}</div>
+          ${t.note ? `<div class="tl-note">${esc(t.note)}</div>` : ''}
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderCaseReportTab(c){
+  const r = c.analysis;
+  return `
+  <div class="card card-pad">
+    <div class="flex justify-between items-center" style="margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="section-title" style="margin-bottom:0;">Screening report</div>
+        <div class="section-sub" style="margin-bottom:0;">Generated on demand from live case data.</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="downloadReportBtn">${icon('download')} Download report (.html)</button>
+    </div>
+    <div class="report-preview" id="reportPrintArea">
+      ${buildReportHtml(c)}
+    </div>
+  </div>`;
+}
+
+function buildReportHtml(c){
+  const r = c.analysis;
+  return `
+    <div class="flex justify-between items-center">
+      <div><strong style="font-size:16px;">ShieldX Screening Report</strong><div class="text-xs text-faint">Case ${c.id} · Generated ${fmtDateTime(new Date())}</div></div>
+      <span class="badge ${verdictBadgeClass(c.riskLevel)}">${c.riskLevel}</span>
+    </div>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Applicant</h3>
+    <div class="kv-list">
+      <div class="kv-item"><span class="k">Name</span><span class="v">${esc(c.applicant.name)}</span></div>
+      <div class="kv-item"><span class="k">DOB</span><span class="v">${esc(c.applicant.dob)}</span></div>
+      <div class="kv-item"><span class="k">Document</span><span class="v">${c.docType} · ${esc(c.applicant.idNumber)}</span></div>
+      <div class="kv-item"><span class="k">Country</span><span class="v">${esc(c.applicant.country)}</span></div>
+    </div>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Risk fusion summary</h3>
+    <p>Composite risk score: <strong>${c.riskScore} / 100</strong> — classified as <strong>${c.riskLevel}</strong>.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:12.4px;">
+      <thead><tr><th style="text-align:left;padding:6px 0;border-bottom:1px solid var(--border);">Signal</th><th style="text-align:right;padding:6px 0;border-bottom:1px solid var(--border);">Risk</th><th style="text-align:right;padding:6px 0;border-bottom:1px solid var(--border);">Contribution</th></tr></thead>
+      <tbody>
+        ${r.fusion.factors.map(fc=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--border-soft);">${fc.name}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid var(--border-soft);">${fc.riskPct}%</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid var(--border-soft);">+${fc.contribution.toFixed(1)} pts</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Document tamper analysis</h3>
+    <p>Tamper score: <strong>${r.tamper.score}/100</strong>. ${r.tamper.checks.filter(x=>!x.pass).length} of ${r.tamper.checks.length} forensic checks flagged.</p>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Voice authenticity</h3>
+    <p>${r.voice.provided ? `Classification: <strong>${r.voice.classification}</strong> (score ${r.voice.score}%).` : 'No voice sample was submitted for this case.'}</p>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Authorized source verification</h3>
+    <p>${r.source.map(s=>`${s.name}: <strong>${s.status}</strong>`).join(' · ')}</p>
+    <hr class="hr-line">
+    <h3 style="font-size:14px;">Disposition</h3>
+    <p>Status: <strong>${c.status}</strong> · Reviewer: <strong>${esc(c.reviewer||'Unassigned')}</strong></p>
+    <p class="text-xs text-faint">This report was generated by the ShieldX platform using deterministic demo analysis logic and is intended for prototype evaluation purposes.</p>
+  `;
+}
+
+function downloadReport(c){
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>ShieldX Report — ${c.id}</title>
+  <style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#101828;font-size:13px;}
+  h3{margin-top:22px;} table{width:100%;border-collapse:collapse;} td,th{padding:6px 0;border-bottom:1px solid #eee;}
+  .badge{padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;background:#eee;}</style></head>
+  <body>${buildReportHtml(c)}</body></html>`;
+  const blob = new Blob([html], { type:'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `ShieldX_Report_${c.id}.html`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  logAudit('Report Generated', `Report downloaded for case ${c.id}.`, c.id);
+  toast('Report downloaded.', 'ok');
+}
+
+function recordReviewDecision(c, status){
+  const perms = getCurrentPerms();
+  if(!perms || !perms.review){
+    toast('Access denied: your role cannot submit review decisions.', 'err');
+    return;
+  }
+  const noteEl = document.getElementById('caseReviewNote');
+  const note = noteEl ? noteEl.value.trim() : '';
+  if(note.length < 3){
+    toast('Please add a review reason/comment (at least 3 characters).', 'err');
+    if(noteEl) noteEl.focus();
+    return;
+  }
+  const btnClass = status==='Approved' ? 'btn-safe' : status==='Rejected' ? 'btn-danger' : 'btn-warn';
+  openConfirmModal({
+    title: `Confirm Review Decision: ${status}`,
+    message: `Please confirm your human review decision for this case. This action persists the decision to the database and appends an immutable entry to the audit trail.`,
+    details: [
+      ['Case ID', c.id],
+      ['Applicant', c.applicant.name],
+      ['AI Risk Score', `${c.riskScore} / 100 (${c.riskLevel})`],
+      ['New Status', status],
+      ['Review Reason', note],
+    ],
+    notice: 'AI risk scores are advisory only; human review decisions are recorded under your authenticated identity.',
+    confirmLabel: `Confirm ${status}`,
+    confirmClass: btnClass,
+    onConfirm: async ()=>{
+      const isBackendCase = typeof c.id === 'string' && !c.id.startsWith('SX-');
+      if(isBackendCase){
+        try{
+          const resp = await shieldxFetch(`/api/v1/screenings/${encodeURIComponent(c.id)}/review`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ decision: status, reason: note }),
+          });
+          const data = await resp.json().catch(()=>({}));
+          if(!resp.ok){
+            throw new Error(data.detail || `Failed to save review decision (${resp.status})`);
+          }
+          c.status = data.review_status || status;
+          c.reviewer = data.reviewed_by_name || state.currentUser.name;
+          c.reviewReason = data.review_reason || note;
+          c.reviewedAt = data.reviewed_at || new Date().toISOString();
+          c.reviewHistory = data.review_history || [];
+          const actionLabel = `Case ${c.status}`;
+          c.auditTrail.push({ time:new Date(c.reviewedAt), actor:c.reviewer, role:state.currentUser.role, action:actionLabel, note });
+          logAudit(actionLabel, `${c.id}: ${note}`, c.id);
+          toast(`Case ${c.id} saved as ${c.status}.`, status==='Rejected'?'err':status==='Requires Further Verification'?'warn':'ok');
+          render();
+        }catch(err){
+          toast(err.message || 'Unable to record review decision.', 'err');
+        }
+        return;
+      }
+
+      c.status = status;
+      c.reviewer = state.currentUser.name;
+      c.reviewReason = note;
+      c.reviewedAt = new Date().toISOString();
+      c.reviewHistory = [
+        {
+          id: Date.now(),
+          decision: status,
+          reason: note,
+          reviewer_id: state.currentUser.id || 0,
+          reviewer_name: state.currentUser.name,
+          reviewer_role: state.currentUser.role,
+          created_at: c.reviewedAt,
+        },
+        ...(c.reviewHistory || []),
+      ];
+      const actionLabel = status==='Approved'?'Case Approved':status==='Rejected'?'Case Rejected':'Case Requires Further Verification';
+      c.auditTrail.push({ time:new Date(), actor:state.currentUser.name, role:state.currentUser.role, action:actionLabel, note });
+      logAudit(actionLabel, `${c.id}: ${note}`, c.id);
+      toast(`Case ${c.id} marked as ${status}.`, status==='Rejected'?'err':status==='Requires Further Verification'?'warn':'ok');
+      render();
+    }
+  });
+}
+
+/* =========================================================================
+   NEW SCREENING — WIZARD
+   ========================================================================= */
+const PIPELINE_STAGES = [
+  { key:'uploading', label:'Uploading', sub:'Sending documents securely to ShieldX' },
+  { key:'preprocess', label:'Image Processing', sub:'Normalizing orientation, contrast & resolution' },
+  { key:'ocr', label:'OCR Extraction', sub:'Extracting text via PaddleOCR, Sarvam AI & Tesseract' },
+  { key:'validation', label:'Field Validation', sub:'Comparing extracted fields & cross-document signals' },
+  { key:'risk', label:'Risk Assessment', sub:'Evaluating image anomalies, face match & risk score' },
+  { key:'ready', label:'Review Ready', sub:'Preparing explainable findings for human review' },
+];
+
+function freshWizard(){
+  return {
+    step: 1,
+    applicant: {
+  name:'',
+  dob:'',
+  idNumber:'',
+  country: COUNTRIES[0],
+  gender:'',
+  nationality:'',
+  passportNumber:'',
+  passportExpiry:'',
+  visaNumber:'',
+  visaType:'',
+  visaEntryValidation:'',
+  visaStayDuration:'',
+  visaExpiry:'',
+  aadhaarNumber:'',
+  voterIdNumber:'',
+  voterState:'',
+  panNumber:'',
+  panFatherName:'',
+  dlNumber:'',
+  dlState:'',
+  dlIssueDate:'',
+  dlValidTill:'',
+  dlVehicleClass:''
+},
+    files: { idFront:null, idBack:null, selfie:null, crossDoc:null },
+    uploadPct: 0,
+    uploadDone: false,
+    error: null,
+    running: false,
+    result: null,
+  };
+}
+
+function renderNewScreening(){
+  const perms = ROLE_PERMISSIONS[state.currentUser.role];
+  if(!perms.create){
+    toast('Access denied: your role cannot create new screenings.', 'err');
+    navigate('dashboard');
+    return '';
+  }
+  if(!state.wizard) state.wizard = freshWizard();
+  const w = state.wizard;
+  const stepLabels = ['Applicant & Documents','Running Analysis','Results & Decision'];
+  const stepperHtml = `<div class="stepper">
+    ${stepLabels.map((lbl,i)=>{
+      const n = i+1;
+      const cls = n<w.step ? 'done' : n===w.step ? 'active' : '';
+      return `<div class="step ${cls}"><div class="num">${n<w.step?icon('check'):n}</div><span>${lbl}</span></div>${i<stepLabels.length-1?'<div class="line '+(n<w.step?'done':'')+'"></div>':''}`;
+    }).join('')}
+  </div>`;
+
+  let body = '';
+  if(w.step===1) body = renderWizardStep1(w);
+  else if(w.step===2) body = renderWizardStep2(w);
+  else body = renderWizardStep3(w);
+
+  return `
+  <div style="margin-bottom:6px;">
+    <h2 style="margin:0 0 4px;font-size:21px;">New Screening</h2>
+    <p class="text-muted text-sm" style="margin:0 0 20px;">Submit applicant documents and supporting documents to run the full identity risk pipeline.</p>
+  </div>
+  ${stepperHtml}
+  ${body}`;
+}
+
+function renderWizardStep1(w){
+  const a = w.applicant;
+  function uploadBox(key, title, sub, iconName, required){
+    const f = w.files[key];
+
+    return `<div class="upload-box ${f?'filled':''}" data-upload="${key}">
+      <input type="file"
+        accept="${key==='selfie' ? '.jpg,.jpeg,.png,image/jpeg,image/png' : '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf'}"
+        ${key==='selfie' ? 'capture="user"' : ''}
+        data-file-input="${key}"
+        style="display:none;">
+
+      <div style="display:flex;justify-content:space-between;width:100%;align-items:center;margin-bottom:2px;">
+        <span class="upload-req-pill ${required?'req':'opt'}">${required?'Required':'Optional'}</span>
+        ${f ? `<span class="badge badge-safe" style="font-size:10px;padding:2px 7px;">Ready</span>` : ''}
+      </div>
+
+      ${f && f.previewUrl
+        ? `<img class="upload-thumb" src="${f.previewUrl}" alt="${esc(f.name)} preview">`
+        : `<div style="color:${f?'var(--safe)':'var(--text-faint)'}">${icon(f?'check':iconName)}</div>`}
+
+      <div class="up-title">${f ? esc(f.name) : title}</div>
+      <div class="up-sub">${f ? (esc(f.sizeLabel)+' · validated & ready') : sub}</div>
+
+      ${f ? `
+        <div class="flex gap-8" style="justify-content:center;margin-top:4px;position:relative;z-index:2;">
+          <button type="button" class="upload-clear-btn" data-replace-file="${key}">Replace</button>
+          <button type="button" class="upload-clear-btn" data-clear-file="${key}">Remove</button>
+        </div>` : ''}
+
+      ${key === 'selfie' && !f ? `
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" data-camera-selfie>Use Camera</button>
+          <button type="button" class="btn btn-outline btn-sm" data-file-selfie>Choose File</button>
+        </div>
+      ` : ''}
+    </div>`;
+  }
+  return `
+  <div class="card card-pad">
+    <div class="section-title">Applicant details</div>
+    <div class="section-sub">Enter the information exactly as it appears on the primary identity document.</div>
+    <div class="field-row">
+      <div class="field"><label class="field-label">Full name</label><input class="input" id="wName" value="${esc(a.name)}" placeholder="e.g. Aisha Khan"></div>
+      <div class="field"><label class="field-label">Date of birth</label><input class="input" id="wDob" type="date" value="${esc(a.dob)}" max="${new Date().toISOString().split('T')[0]}">
+    </div>
+    <div class="field-row">
+      <div class="field"><label class="field-label">Document number</label><input class="input" id="wIdNumber" placeholder="e.g. X1234567" value="${esc(a.idNumber)}"></div>
+      <div class="field"><label class="field-label">Country / issuing region</label>
+        <select class="input" id="wCountry">${COUNTRIES.map(c=>`<option ${c===a.country?'selected':''}>${c}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Document type</label>
+      <select class="input" id="wDocType">
+        ${DOC_TYPES.map(d=>`<option ${d===(w.docType||DOC_TYPES[0])?'selected':''}>${d}</option>`).join('')}
+      </select>
+    </div>
+
+    ${w.docType === 'Passport' ? `
+      <div class="section-title" style="margin-top:18px;">Passport Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Passport Number</label>
+          <input class="input" id="wPassportNumber"
+            value="${esc(a.passportNumber)}"
+            placeholder="e.g. A1234567">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Nationality</label>
+          <input class="input" id="wNationality"
+            value="${esc(a.nationality)}"
+            placeholder="e.g. Indian">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Gender</label>
+          <select class="input" id="wGender">
+            <option value="">Select gender</option>
+            <option value="Male" ${a.gender==='Male'?'selected':''}>Male</option>
+            <option value="Female" ${a.gender==='Female'?'selected':''}>Female</option>
+            <option value="Other" ${a.gender==='Other'?'selected':''}>Other</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Passport Expiry Date</label>
+          <input class="input" id="wPassportExpiry"
+            type="date"
+            value="${esc(a.passportExpiry)}">
+        </div>
+      </div>
+    ` : ''}
+
+    ${w.docType === 'Visa' ? `
+      <div class="section-title" style="margin-top:18px;">Visa Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Visa Number</label>
+          <input class="input" id="wVisaNumber"
+            value="${esc(a.visaNumber)}"
+            placeholder="Visa number">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Visa Type</label>
+          <input class="input" id="wVisaType"
+            value="${esc(a.visaType)}"
+            placeholder="e.g. Tourist / Business">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Entry Validation</label>
+          <select class="input" id="wVisaEntryValidation">
+            <option value="">Select validation</option>
+            <option value="Valid" ${a.visaEntryValidation==='Valid'?'selected':''}>Valid</option>
+            <option value="Invalid" ${a.visaEntryValidation==='Invalid'?'selected':''}>Invalid</option>
+            <option value="Not Verified" ${a.visaEntryValidation==='Not Verified'?'selected':''}>Not Verified</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Stay Duration</label>
+          <input class="input" id="wVisaStayDuration"
+            value="${esc(a.visaStayDuration)}"
+            placeholder="e.g. 90 days">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Visa Expiry Date</label>
+        <input class="input" id="wVisaExpiry"
+          type="date"
+          value="${esc(a.visaExpiry)}">
+      </div>
+    ` : ''}
+
+    ${w.docType === 'Aadhaar Card' ? `
+      <div class="section-title" style="margin-top:18px;">Aadhaar Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Aadhaar Number</label>
+          <input class="input" id="wAadhaarNumber"
+            value="${esc(a.aadhaarNumber)}"
+            placeholder="12-digit Aadhaar number">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Gender</label>
+          <select class="input" id="wGender">
+            <option value="">Select gender</option>
+            <option value="Male" ${a.gender==='Male'?'selected':''}>Male</option>
+            <option value="Female" ${a.gender==='Female'?'selected':''}>Female</option>
+            <option value="Other" ${a.gender==='Other'?'selected':''}>Other</option>
+          </select>
+        </div>
+      </div>
+    ` : ''}
+
+    ${w.docType === 'Voter ID' ? `
+      <div class="section-title" style="margin-top:18px;">Voter ID Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">EPIC / Voter ID Number</label>
+          <input class="input" id="wVoterIdNumber"
+            value="${esc(a.voterIdNumber)}"
+            placeholder="EPIC number">
+        </div>
+
+        <div class="field">
+          <label class="field-label">State / Constituency</label>
+          <input class="input" id="wVoterState"
+            value="${esc(a.voterState)}"
+            placeholder="State / constituency">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Gender</label>
+        <select class="input" id="wGender">
+          <option value="">Select gender</option>
+          <option value="Male" ${a.gender==='Male'?'selected':''}>Male</option>
+          <option value="Female" ${a.gender==='Female'?'selected':''}>Female</option>
+          <option value="Other" ${a.gender==='Other'?'selected':''}>Other</option>
+        </select>
+      </div>
+    ` : ''}
+
+    ${w.docType === 'PAN Card' ? `
+      <div class="section-title" style="margin-top:18px;">PAN Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">PAN Number</label>
+          <input class="input" id="wPanNumber"
+            value="${esc(a.panNumber)}"
+            placeholder="ABCDE1234F">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Father's Name</label>
+          <input class="input" id="wPanFatherName"
+            value="${esc(a.panFatherName)}"
+            placeholder="Father's name">
+        </div>
+      </div>
+    ` : ''}
+
+    ${w.docType === 'Driver\u2019s License' ? `
+      <div class="section-title" style="margin-top:18px;">Indian Driving Licence Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Driving Licence Number</label>
+          <input class="input" id="wDlNumber"
+            value="${esc(a.dlNumber)}"
+            placeholder="DL number">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Issuing State</label>
+          <input class="input" id="wDlState"
+            value="${esc(a.dlState)}"
+            placeholder="e.g. West Bengal">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Issue Date</label>
+          <input class="input" id="wDlIssueDate"
+            type="date"
+            value="${esc(a.dlIssueDate)}">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Valid Till</label>
+          <input class="input" id="wDlValidTill"
+            type="date"
+            value="${esc(a.dlValidTill)}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Vehicle Class</label>
+        <input class="input" id="wDlVehicleClass"
+          value="${esc(a.dlVehicleClass)}"
+          placeholder="e.g. LMV / MCWG">
+      </div>
+    ` : ''}
+
+    ${w.docType === 'Residence Permit' ? `
+      <div class="section-title" style="margin-top:18px;">Residence Permit Verification Details</div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Permit Number</label>
+          <input class="input" id="wIdNumber"
+            value="${esc(a.idNumber)}"
+            placeholder="Permit number">
+        </div>
+
+        <div class="field">
+          <label class="field-label">Nationality</label>
+          <input class="input" id="wNationality"
+            value="${esc(a.nationality)}"
+            placeholder="Nationality">
+        </div>
+      </div>
+    ` : ''}
+  </div>
+
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Document &amp; biometric upload</div>
+    <div class="section-sub" style="margin-bottom:10px;">Upload clear images of the identity document, an optional selfie for face matching, and an optional supporting document for cross-document verification.</div>
+    <div class="status-banner info" style="margin-bottom:14px;">
+      <span><strong>Supported formats:</strong> Documents (JPG, JPEG, PNG, PDF up to 10 MB) &nbsp;·&nbsp; Selfie (JPG, JPEG, PNG up to 10 MB)</span>
+    </div>
+    <div class="upload-grid">
+  ${uploadBox(
+    'idFront',
+    w.docType === 'Passport' ? 'Passport — Front' :
+    w.docType === 'Aadhaar Card' ? 'Aadhaar Card — Front' :
+    w.docType === 'Voter ID' ? 'Voter ID — Front' :
+    w.docType === 'PAN Card' ? 'PAN Card — Front' :
+    'ID Document — Front',
+    'JPG, PNG or PDF · max 10 MB',
+    'doc',
+    true
+  )}
+
+  ${uploadBox(
+    'idBack',
+    w.docType === 'Passport' ? 'Passport — Back / Observation Page' :
+    w.docType === 'Aadhaar Card' ? 'Aadhaar Card — Back' :
+    w.docType === 'Voter ID' ? 'Voter ID — Back' :
+    w.docType === 'PAN Card' ? 'PAN Card — Back' :
+    'ID Document — Back',
+    'JPG, PNG or PDF · max 10 MB',
+    'doc',
+    false
+  )}
+
+  ${uploadBox(
+    'selfie',
+    'Selfie / Liveness Photo',
+    'JPG or PNG · max 10 MB',
+    'face',
+    false
+  )}
+
+  ${uploadBox(
+    'crossDoc',
+    'Supporting Document (Cross-Doc)',
+    'JPG, PNG or PDF · max 10 MB',
+    'doc',
+    false
+  )}
+</div>
+  </div>
+
+  <div class="flex justify-between" style="margin-top:20px;">
+    <button class="btn btn-outline" data-nav="dashboard">Cancel</button>
+    <button class="btn btn-primary" id="wizardNextBtn">Continue to analysis ${icon('chev')}</button>
+  </div>`;
+}
+
+function renderWizardStep2(w){
+  const uploadPct = w.uploadPct || 0;
+  const uploadDone = !!w.uploadDone;
+  const statusBadge = w.error
+    ? '<span class="badge badge-danger">Failed</span>'
+    : !uploadDone
+      ? `<span class="badge badge-brand">Uploading ${uploadPct}%</span>`
+      : '<span class="badge badge-brand">Processing on server</span>';
+
+  return `
+  <div class="card card-pad">
+    <div class="flex justify-between items-center" style="gap:12px;flex-wrap:wrap;">
+      <div>
+        <div class="section-title">Screening pipeline</div>
+        <div class="section-sub" style="margin-bottom:0;">Analyzing documents for ${esc(w.applicant.name)||'this applicant'} — please keep this window open.</div>
+      </div>
+      ${statusBadge}
+    </div>
+    <div class="progress-track" style="margin:14px 0 4px;">
+      <div class="progress-fill" style="width:${w.error ? 100 : uploadDone ? 100 : Math.max(4, uploadPct)}%;${w.error?'background:var(--danger);':uploadDone?'opacity:.65;':''}"></div>
+    </div>
+    <div class="text-xs text-muted" style="margin-bottom:8px;">
+      ${w.error ? 'Processing halted due to an error.' : !uploadDone ? `Uploading files to ShieldX (${uploadPct}% sent)…` : 'Upload complete. Running backend OCR, anomaly detection, and risk assessment…'}
+    </div>
+    <div class="pipeline">
+      ${PIPELINE_STAGES.map((s,i)=>{
+        let stateCls = '';
+        let circContent = String(i+1);
+        let subText = 'Pending';
+
+        if(w.error){
+          const failIdx = uploadDone ? 1 : 0;
+          if(i < failIdx){ stateCls = 'done'; circContent = icon('check'); subText = 'Completed'; }
+          else if(i === failIdx){ circContent = icon('x'); subText = 'Failed at this stage'; }
+        } else if(!uploadDone){
+          if(i === 0){ stateCls = 'active'; circContent = '<div class="spinner"></div>'; subText = `${s.sub} (${uploadPct}%)`; }
+          else { subText = 'Waiting for upload…'; }
+        } else {
+          if(i === 0){ stateCls = 'done'; circContent = icon('check'); subText = 'Upload complete (100%)'; }
+          else if(i >= 1 && i <= 4){ stateCls = 'active'; circContent = '<div class="spinner"></div>'; subText = s.sub; }
+          else { subText = 'Waiting for backend response…'; }
+        }
+
+        const isErrStage = w.error && ((uploadDone && i === 1) || (!uploadDone && i === 0));
+        return `<div class="pipe-stage ${stateCls}">
+          <div class="rail"><div class="circ" ${isErrStage?'style="background:var(--danger-soft);color:var(--danger);"':''}>${circContent}</div>${i<PIPELINE_STAGES.length-1?'<div class="bar"></div>':''}</div>
+          <div class="body">
+            <div class="p-title">${s.label}</div>
+            <div class="p-sub">${subText}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${w.error ? `
+    <div class="pipeline-error" role="alert">
+      <div class="flex items-center gap-8"><strong>Screening failed:</strong> <span>${esc(w.error)}</span></div>
+      <div class="flex gap-12" style="flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="wizardRetryBtn">Retry analysis</button>
+        <button type="button" class="btn btn-outline btn-sm" id="wizardBackBtn">Back to documents</button>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderWizardStep3(w){
+  const r = w.result;
+  const f = r.fusion;
+  const perms = getCurrentPerms() || {};
+  return `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="flex" style="gap:24px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+      <div style="flex:1;min-width:260px;">
+        <div class="section-title">AI Risk Fusion — Explainable Score (Advisory)</div>
+        <div class="section-sub">Composite score weighted across independent signal engines.</div>
+        <div style="margin-top:10px;">
+          ${f.factors.map(fc=>`
+            <div class="factor-row">
+              <div class="factor-name">${fc.name}</div>
+              <div class="factor-bar-track"><div class="factor-bar-fill" style="width:${fc.riskPct}%;background:${fc.riskPct>60?'var(--danger)':fc.riskPct>30?'var(--warn)':'var(--safe)'}"></div></div>
+              <div class="factor-pts">+${fc.contribution.toFixed(1)}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div style="flex-shrink:0;">${gaugeBlock(f.score, f.verdict, 220)}</div>
+    </div>
+  </div>
+
+  ${renderAnalysisSections(r)}
+
+  ${perms.review ? `
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Human reviewer decision</div>
+    <div class="section-sub">Record the human disposition or save this screening as Pending Review.</div>
+    <div class="ai-advisory-note">${icon('shieldcheck')}<span><strong>AI Advisory Notice:</strong> Automated risk scores never make a final decision. Inspect the evidence above before confirming a disposition.</span></div>
+    <div class="field"><label class="field-label">Reviewer note</label><textarea class="input" id="wizardReviewNote" rows="3" placeholder="Add context for this decision (required for reject or escalate)"></textarea></div>
+    <div class="flex gap-12" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-safe" id="wizardApprove">${icon('check')} Approve as Genuine</button>
+      <button type="button" class="btn btn-warn" id="wizardEscalate">${icon('alert')} Requires Further Verification</button>
+      <button type="button" class="btn btn-danger" id="wizardReject">${icon('x')} Reject as Fraudulent</button>
+      <button type="button" class="btn btn-outline" id="wizardSubmitForReview">Save as Pending Review</button>
+    </div>
+  </div>` : `
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Submit for human review</div>
+    <div class="section-sub">Your role (<strong>${esc(state.currentUser.role)}</strong>) submits screenings into the Reviewer queue. A Reviewer or Administrator will record the final decision.</div>
+    <div class="field"><label class="field-label">Analyst submission note (optional)</label><textarea class="input" id="wizardReviewNote" rows="2" placeholder="Add any context for the reviewing officer…"></textarea></div>
+    <div class="flex gap-12" style="flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" id="wizardSubmitForReview">${icon('check')} Submit Case for Review</button>
+    </div>
+  </div>`}`;
+}
+
+function renderAnalysisSections(r){
+  const confText = r.ocr.avgConfidence != null
+    ? `Average OCR confidence: <strong>${r.ocr.avgConfidence}%</strong>`
+    : 'OCR confidence: <strong>Not provided by engine</strong>';
+
+  const statusBadgeForField = (st) => {
+    if(st === 'matched') return '<span class="badge badge-safe">Matched</span>';
+    if(st === 'conflicting') return '<span class="badge badge-danger">Conflicting</span>';
+    if(st === 'missing') return '<span class="badge badge-neutral">Missing</span>';
+    return '<span class="badge badge-brand">Extracted</span>';
+  };
+
+  const indicators = r.tamper.indicators || [];
+  const reasons = r.tamper.reasons || [];
+
+  return `
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card card-pad">
+      <div class="section-title">OCR extracted fields</div>
+      <div class="section-sub">${confText}</div>
+      <div>
+        ${r.ocr.fields.map(fl=>`
+          <div class="field-status-row">
+            <div style="min-width:0;flex:1;">
+              <div class="text-xs text-muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;">${esc(fl.label)}</div>
+              ${fl.status === 'missing'
+                ? '<div class="text-sm text-faint" style="margin-top:2px;">Not detected by OCR</div>'
+                : `<div class="text-sm" style="font-weight:600;margin-top:2px;">${esc(fl.value)} ${fl.confidence != null ? `<span class="text-faint text-xs">(${fl.confidence}%)</span>` : ''}</div>`}
+              ${fl.status === 'conflicting' ? `
+                <div class="field-conflict-box">
+                  <strong>Conflict:</strong> OCR extracted <code>${esc(fl.value)}</code>, while applicant input was <code>${esc(fl.inputValue)}</code>.
+                </div>` : ''}
+            </div>
+            <div style="flex-shrink:0;">${statusBadgeForField(fl.status)}</div>
+          </div>`).join('')}
+      </div>
+      ${r.backOcr && r.backOcr.provided ? `
+        <hr class="hr-line">
+        <div class="text-xs text-muted" style="font-weight:700;text-transform:uppercase;margin-bottom:6px;">
+          Back-Side OCR Extracted Fields ${r.backOcr.avgConfidence != null ? `(${r.backOcr.avgConfidence}% confidence)` : '(confidence not provided)'}
+        </div>
+        <div>
+          ${r.backOcr.fields.map(fl=>`
+            <div class="field-status-row">
+              <div style="min-width:0;flex:1;">
+                <div class="text-xs text-muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.03em;">${esc(fl.label)}</div>
+                ${fl.status === 'missing'
+                  ? '<div class="text-sm text-faint" style="margin-top:2px;">Not detected on back side</div>'
+                  : `<div class="text-sm" style="font-weight:600;margin-top:2px;">${esc(fl.value)}</div>`}
+              </div>
+              <div style="flex-shrink:0;">${statusBadgeForField(fl.status)}</div>
+            </div>`).join('')}
+        </div>` : ''}
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Document tamper &amp; anomaly evidence</div>
+      <div class="section-sub">Anomaly / tamper score: <strong style="color:${r.tamper.score>60?'var(--danger)':r.tamper.score>30?'var(--warn)':'var(--safe)'}">${r.tamper.score}/100</strong></div>
+      ${r.tamper.checks.map(c=>checkRow(c.name, c.pass)).join('')}
+      ${(indicators.length || reasons.length) ? `
+        <div style="margin-top:12px;">
+          <div class="text-xs text-muted" style="font-weight:700;text-transform:uppercase;margin-bottom:6px;">Flagged Evidence (${indicators.length + reasons.length})</div>
+          ${indicators.map(ind=>`
+            <div class="evidence-item">
+              <div>
+                <div class="text-sm" style="font-weight:600;">${esc(ind.type || 'Anomaly Indicator')}</div>
+                <div class="text-xs text-muted" style="margin-top:2px;">${esc(ind.explanation || ind.description || 'Anomaly detected during inspection.')}</div>
+              </div>
+              <span class="badge ${String(ind.severity||'').toLowerCase()==='high' || (ind.score||0)>=0.7 ? 'badge-danger' : 'badge-warn'}">${esc(ind.severity || (ind.score!=null ? Math.round(ind.score*100)+'%' : 'Flagged'))}</span>
+            </div>`).join('')}
+          ${reasons.map(rs=>`
+            <div class="evidence-item">
+              <div class="text-xs text-muted">${esc(rs)}</div>
+              <span class="badge badge-warn">Signal</span>
+            </div>`).join('')}
+        </div>` : `<div class="text-xs text-muted" style="margin-top:10px;">No specific anomaly indicators were flagged by the backend.</div>`}
+    </div>
+  </div>
+  <div class="dash-grid" style="grid-template-columns:1fr 1fr;margin-top:16px;">
+    <div class="card card-pad">
+      <div class="section-title">Cross-document identity match</div>
+      <div class="section-sub">Match confidence: <strong>${r.identity.score}%</strong> &nbsp;·&nbsp; Face / Liveness score: <strong>${r.liveness.score}%</strong></div>
+      ${r.identity.fields.length ? r.identity.fields.map(fl=>checkRow(fl.label, fl.match)).join('') : '<div class="text-xs text-muted">No cross-document field comparisons available for this case.</div>'}
+    </div>
+   <div class="card card-pad">
+  <div class="section-title">Cross-document verification</div>
+  ${r.crossDoc && r.crossDoc.provided ? `
+    <div class="section-sub">Classification: <strong>${esc(r.crossDoc.classification)}</strong> · Score ${r.crossDoc.score}%</div>
+    ${r.crossDoc.flags.map(fl=>checkRow(fl.name, fl.pass)).join('')}
+  ` : `<div class="empty-state" style="padding:20px 10px;">No supporting document was submitted for this case.<br><span class="text-xs">Cross-document verification was not performed.</span></div>`}
+</div>
+  </div>
+
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Authorized source / API verification</div>
+    <div class="section-sub">Registry connection status for this screening.</div>
+    <div class="upload-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+      ${r.source.map(s=>`
+        <div class="card card-pad" style="border-style:dashed;">
+          <div class="flex justify-between items-center">
+            <span class="text-sm" style="font-weight:700;">${esc(s.name)}</span>
+            <span class="badge ${s.status==='Verified'?'badge-safe':s.status==='Mismatch'?'badge-danger':'badge-neutral'}">${esc(s.status)}</span>
+          </div>
+          <div class="text-xs text-faint mono" style="margin-top:8px;">${esc(s.ref)}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+function checkRow(label, pass){
+  return `<div class="check-row">
+    <div class="check-left">
+      <div class="check-icon" style="background:${pass?'var(--safe-soft)':'var(--danger-soft)'};color:${pass?'var(--safe)':'var(--danger)'}">${icon(pass?'check':'x')}</div>
+      ${esc(label)}
+    </div>
+    <span class="badge ${pass?'badge-safe':'badge-danger'}">${pass?'Pass':'Flagged'}</span>
+  </div>`;
+}
+
+function fileMeta(file){
+  return new Promise(resolve=>{
+    const sizeLabel = file.size > 1024*1024 ? (file.size/1024/1024).toFixed(1)+' MB' : Math.round(file.size/1024)+' KB';
+    const meta = { file, name:file.name, sizeLabel, previewUrl:null };
+    if(file.type.startsWith('image/')){
+      meta.previewUrl = URL.createObjectURL(file);
+    }
+    resolve(meta);
+  });
+}
+
+function attachWizardHandlers(){
+  const w = state.wizard;
+  if(!w) return;
+
+  function validateSelectedFile(key, file){
+    const maxBytes = 10 * 1024 * 1024;
+    if(file.size > maxBytes){
+      return `"${file.name}" exceeds the 10 MB file size limit.`;
+    }
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const allowedExts = key === 'selfie' ? ['jpg','jpeg','png'] : ['jpg','jpeg','png','pdf'];
+    if(!allowedExts.includes(ext)){
+      return key === 'selfie'
+        ? `"${file.name}" is not a supported selfie format. Use JPG, JPEG, or PNG.`
+        : `"${file.name}" is not a supported document format. Use JPG, JPEG, PNG, or PDF.`;
+    }
+    return null;
+  }
+
+  async function handleFileSelect(key, file){
+    if(!file) return;
+    const err = validateSelectedFile(key, file);
+    if(err){
+      toast(err, 'err');
+      return;
+    }
+    if(w.files[key]?.previewUrl){
+      try{ URL.revokeObjectURL(w.files[key].previewUrl); }catch(_){}
+    }
+    const meta = await fileMeta(file);
+    w.files[key] = meta;
+    render();
+  }
+
+  document.querySelectorAll('[data-file-input]').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      await handleFileSelect(inp.dataset.fileInput, e.target.files[0]);
+    });
+  });
+
+  document.querySelectorAll('[data-replace-file]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const key = btn.dataset.replaceFile;
+      const input = document.querySelector(`[data-file-input="${key}"]`);
+      if(input) input.click();
+    });
+  });
+
+  document.querySelectorAll('[data-clear-file]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const key = btn.dataset.clearFile;
+      if(w.files[key]?.previewUrl){
+        try{ URL.revokeObjectURL(w.files[key].previewUrl); }catch(_){}
+      }
+      w.files[key] = null;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-upload]').forEach(box=>{
+    box.addEventListener('click', e=>{
+      if(e.target.closest('button')) return;
+      const input = box.querySelector('[data-file-input]');
+      if(input) input.click();
+    });
+    box.addEventListener('dragover', e=>{ e.preventDefault(); box.classList.add('drag-over'); });
+    box.addEventListener('dragleave', ()=> box.classList.remove('drag-over'));
+    box.addEventListener('drop', async e=>{
+      e.preventDefault();
+      box.classList.remove('drag-over');
+      const key = box.dataset.upload;
+      const file = e.dataTransfer?.files?.[0];
+      if(file) await handleFileSelect(key, file);
+    });
+  });
+
+  const fileSelfieBtn = document.querySelector('[data-file-selfie]');
+  if(fileSelfieBtn){
+    fileSelfieBtn.addEventListener('click', e=>{
+      e.preventDefault();
+      const input = document.querySelector('[data-file-input="selfie"]');
+      if(input) input.click();
+    });
+  }
+
+  const cameraBtn = document.querySelector('[data-camera-selfie]');
+  if(cameraBtn){
+    cameraBtn.addEventListener('click', async ()=>{
+      const input = document.querySelector('[data-file-input="selfie"]');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(11,21,36,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+        modal.innerHTML = `
+          <div style="background:var(--surface);padding:20px;border-radius:14px;text-align:center;max-width:480px;width:100%;box-shadow:var(--shadow-lg);">
+            <h3 style="margin:0 0 10px;">Take Selfie / Liveness Photo</h3>
+            <video id="selfieCamera" autoplay playsinline style="width:100%;border-radius:10px;margin:10px 0;background:#000;"></video>
+            <div class="flex gap-12" style="justify-content:center;">
+              <button type="button" id="captureSelfie" class="btn btn-primary">Capture Photo</button>
+              <button type="button" id="closeCamera" class="btn btn-outline">Cancel</button>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+        const video = document.getElementById('selfieCamera');
+        video.srcObject = stream;
+        document.getElementById('closeCamera').onclick = () => {
+          stream.getTracks().forEach(track => track.stop());
+          modal.remove();
+        };
+        document.getElementById('captureSelfie').onclick = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth || 640;
+          canvas.height = video.videoHeight || 480;
+          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(blob => {
+            const file = new File([blob], 'selfie-camera.jpg', { type: 'image/jpeg' });
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            if(input){
+              input.files = dataTransfer.files;
+              input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            stream.getTracks().forEach(track => track.stop());
+            modal.remove();
+          }, 'image/jpeg', 0.92);
+        };
+      } catch (error) {
+        toast('Camera access was denied or is unavailable.', 'err');
+      }
+    });
+  }
+
+  const nameEl = document.getElementById('wName');
+  if(nameEl){
+    ['wName','wDob','wIdNumber'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', e=>{
+        const map = { wName:'name', wDob:'dob', wIdNumber:'idNumber' };
+        w.applicant[map[id]] = e.target.value;
+      });
+    });
+    const countryEl = document.getElementById('wCountry');
+    if(countryEl) countryEl.addEventListener('change', e=> w.applicant.country = e.target.value);
+    const docTypeEl = document.getElementById('wDocType');
+    if(docTypeEl) docTypeEl.addEventListener('change', e=>{
+      w.docType = e.target.value;
+      render();
+    });
+  }
+
+  const retryBtn = document.getElementById('wizardRetryBtn');
+  if(retryBtn) retryBtn.addEventListener('click', ()=>{
+    w.error = null;
+    w.uploadPct = 0;
+    w.uploadDone = false;
+    render();
+    runNextStage();
+  });
+  const backBtn = document.getElementById('wizardBackBtn');
+  if(backBtn) backBtn.addEventListener('click', ()=>{
+    w.error = null;
+    w.step = 1;
+    w.uploadPct = 0;
+    w.uploadDone = false;
+    render();
+  });
+
+  const nextBtn = document.getElementById('wizardNextBtn');
+  if(nextBtn) nextBtn.addEventListener('click', () => {
+    const a = state.wizard.applicant;
+
+    const getValue = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    };
+
+    a.name = getValue('wName');
+    a.dob = getValue('wDob');
+    a.idNumber = getValue('wIdNumber');
+    a.country = getValue('wCountry');
+
+    a.passportNumber = getValue('wPassportNumber');
+    a.nationality = getValue('wNationality');
+    a.gender = getValue('wGender');
+    a.passportExpiry = getValue('wPassportExpiry');
+
+    a.visaNumber = getValue('wVisaNumber');
+    a.visaType = getValue('wVisaType');
+    a.visaEntryValidation = getValue('wVisaEntryValidation');
+    a.visaStayDuration = getValue('wVisaStayDuration');
+    a.visaExpiry = getValue('wVisaExpiry');
+
+    a.aadhaarNumber = getValue('wAadhaarNumber');
+
+    a.voterIdNumber = getValue('wVoterIdNumber');
+    a.voterState = getValue('wVoterState');
+
+    a.panNumber = getValue('wPanNumber');
+    a.panFatherName = getValue('wPanFatherName');
+
+    a.dlNumber = getValue('wDlNumber');
+    a.dlState = getValue('wDlState');
+    a.dlIssueDate = getValue('wDlIssueDate');
+    a.dlValidTill = getValue('wDlValidTill');
+    a.dlVehicleClass = getValue('wDlVehicleClass');
+
+    startScreeningPipeline();
+  });
+
+  const approve = document.getElementById('wizardApprove');
+  const escalate = document.getElementById('wizardEscalate');
+  const reject = document.getElementById('wizardReject');
+  const submitForReview = document.getElementById('wizardSubmitForReview');
+  if(approve) approve.addEventListener('click', ()=> finalizeWizardCase('Approved'));
+  if(escalate) escalate.addEventListener('click', ()=> finalizeWizardCase('Requires Further Verification'));
+  if(reject) reject.addEventListener('click', ()=> finalizeWizardCase('Rejected'));
+  if(submitForReview) submitForReview.addEventListener('click', ()=> finalizeWizardCase('Pending Review'));
+}
+
+function startScreeningPipeline(){
+  const w = state.wizard;
+
+  if(!w.applicant.name || !w.applicant.idNumber){
+    toast('Please provide at least the applicant name and document number.', 'err');
+    return;
+  }
+
+  if(!w.files.idFront){
+    toast('Please upload the front of the identity document.', 'err');
+    return;
+  }
+
+  w.docType = w.docType || DOC_TYPES[0];
+  w.error = null;
+  w.uploadPct = 0;
+  w.uploadDone = false;
+  w.step = 2;
+  render();
+  runNextStage();
+}
+
+async function runNextStage(){
+  const w = state.wizard;
+  if(!w || w.step !== 2 || w.error) return;
+
+  try{
+    const result = await runRealBackendScreening(w, (pct, done) => {
+      if(!state.wizard || state.wizard !== w || w.step !== 2) return;
+      if(pct !== w.uploadPct || done !== w.uploadDone){
+        w.uploadPct = pct;
+        w.uploadDone = done;
+        render();
+      }
+    });
+
+    w.result = result;
+    w.error = null;
+    w.uploadPct = 100;
+    w.uploadDone = true;
+    w.step = 3;
+    render();
+    toast('Analysis complete — findings ready for review.', 'ok');
+  }catch(error){
+    console.error('ShieldX screening error:', error);
+    w.error = error.message || 'Unable to connect to ShieldX backend.';
+    render();
+    toast(w.error, 'err');
+  }
+}
+function finalizeWizardCase(status){
+  const w = state.wizard;
+  const perms = getCurrentPerms() || {};
+  if(status !== 'Pending Review' && !perms.review){
+    toast('Access denied: your role can only submit cases for review.', 'err');
+    return;
+  }
+  const noteEl = document.getElementById('wizardReviewNote');
+  const note = noteEl ? noteEl.value.trim() : '';
+  if(status !== 'Pending Review' && note.length < 3){
+    toast('Please add a review reason/comment (at least 3 characters).', 'err');
+    if(noteEl) noteEl.focus();
+    return;
+  }
+
+  const commitWizardCase = async ()=>{
+    const id = w.result.backendResponse?.request_id || w.result.seed;
+    const now = new Date();
+    const isPending = status === 'Pending Review';
+    let reviewHistory = [];
+    if(!isPending && w.result.backendResponse?.request_id){
+      try{
+        const resp = await shieldxFetch(`/api/v1/screenings/${encodeURIComponent(id)}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision: status, reason: note }),
+        });
+        const data = await resp.json().catch(()=>({}));
+        if(!resp.ok){
+          throw new Error(data.detail || `Failed to save review decision (${resp.status})`);
+        }
+        reviewHistory = data.review_history || [];
+      }catch(err){
+        toast(err.message || 'Unable to persist review decision.', 'err');
+        return;
+      }
+    }
+    const auditTrail = [
+      { time: now, actor: state.currentUser.name, role: state.currentUser.role, action:'Screening Submitted', note: note || `Case created for ${w.applicant.name} (${w.docType}).` },
+      { time: new Date(now.getTime()+2000), actor:'ShieldX Engine', role:'System', action:'Risk Fusion Complete', note:`AI risk score ${w.result.fusion.score} — ${w.result.fusion.verdict}.` },
+    ];
+    if(!isPending){
+      auditTrail.push({
+        time: new Date(now.getTime()+4000),
+        actor: state.currentUser.name,
+        role: state.currentUser.role,
+        action: `Case ${status}`,
+        note: note || 'Reviewed and confirmed.',
+      });
+    }
+    const newCase = {
+      id,
+      applicant: w.applicant,
+      docType: w.docType,
+      submitted: now,
+      status,
+      analysis: w.result,
+      riskScore: w.result.fusion.score,
+      riskLevel: w.result.fusion.verdict,
+      submittedByUserId: state.currentUser?.id ?? null,
+      analyst: state.currentUser.name,
+      reviewer: isPending ? null : state.currentUser.name,
+      reviewReason: isPending ? null : note,
+      reviewedAt: isPending ? null : now.toISOString(),
+      reviewHistory,
+      auditTrail,
+    };
+    state.cases.unshift(newCase);
+    logAudit('Case Created', `${id} — ${w.applicant.name} (${w.docType}).`, id);
+    if(!isPending){
+      logAudit(`Case ${status}`, `${id}: ${note||'—'}`, id);
+    }
+    toast(`Case ${id} saved as ${status}.`, status==='Rejected'?'err':status==='Requires Further Verification'?'warn':'ok');
+    state.wizard = null;
+    navigate('case-detail', { caseId:id });
+  };
+
+  if(status !== 'Pending Review'){
+    const btnClass = status==='Approved' ? 'btn-safe' : status==='Rejected' ? 'btn-danger' : 'btn-warn';
+    openConfirmModal({
+      title: `Confirm Review Decision: ${status}`,
+      message: 'Confirm your human review decision for this newly screened case.',
+      details: [
+        ['Applicant', w.applicant.name],
+        ['Document Type', w.docType],
+        ['AI Risk Score', `${w.result.fusion.score} / 100 (${w.result.fusion.verdict})`],
+        ['Decision', status],
+        ['Note', note || '—'],
+      ],
+      notice: 'AI risk scores are advisory only; your decision is logged under your identity.',
+      confirmLabel: `Confirm ${status}`,
+      confirmClass: btnClass,
+      onConfirm: commitWizardCase
+    });
+    return;
+  }
+
+  commitWizardCase();
+}
+
+/* =========================================================================
+   DASHBOARD
+   ========================================================================= */
+function renderDataSourceBanner(){
+  if(state.isDemoData){
+    return `
+    <div class="status-banner demo" role="status">
+      <div class="flex items-center gap-8">
+        ${icon('alert')}
+        <span><strong>Demo / Simulated Data:</strong> Live backend screenings could not be loaded${state.casesError ? ' ('+esc(state.casesError)+')' : ''}. Displaying deterministic simulated cases for evaluation.</span>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="retryBackendBtn">Retry connection</button>
+    </div>`;
+  }
+  return '';
+}
+
+function renderDashboardSkeleton(){
+  return `
+  <div class="stat-grid">
+    ${[1,2,3,4,5].map(()=>`<div class="stat-card"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-line" style="height:28px;width:55%;"></div><div class="skeleton skeleton-line med" style="margin-bottom:0;"></div></div>`).join('')}
+  </div>
+  <div class="dash-grid">
+    <div class="card card-pad"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-card" style="height:210px;"></div></div>
+    <div class="card card-pad"><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-card" style="height:210px;"></div></div>
+  </div>`;
+}
+
+function renderDashboard(){
+  if(state.loadingCases){
+    return `
+    <div class="flex justify-between items-center" style="margin-bottom:18px;">
+      <div><h2 style="margin:0;font-size:21px;">Loading workspace…</h2><p class="text-muted text-sm" style="margin:4px 0 0;">Fetching screening data.</p></div>
+    </div>
+    ${renderDashboardSkeleton()}`;
+  }
+
+  const role = state.currentUser.role;
+  const perms = getCurrentPerms() || {};
+  const cases = state.cases;
+
+  // Normalize backend risk data before dashboard statistics/charts.
+  cases.forEach(c => {
+    const score = Number(c.riskScore);
+    if (Number.isFinite(score)) {
+      c.riskLevel =
+        score >= 70 ? 'High Risk' :
+        score >= 30 ? 'Suspicious' :
+        'Genuine';
+    } else if (!['Genuine','Suspicious','High Risk'].includes(c.riskLevel)) {
+      c.riskLevel = 'Genuine';
+    }
+  });
+
+  const total = cases.length;
+  const genuine = cases.filter(c=>c.riskLevel==='Genuine').length;
+  const suspicious = cases.filter(c=>c.riskLevel==='Suspicious').length;
+  const highRisk = cases.filter(c=>c.riskLevel==='High Risk').length;
+  const pendingList = cases.filter(c=>c.status==='Pending Review');
+  const pending = pendingList.length;
+  const approved = cases.filter(c=>c.status==='Approved').length;
+  const escalatedOrRejected = cases.filter(c=>c.status==='Escalated'||c.status==='Rejected').length;
+  const mySubmissions = cases.filter(c=>
+    c.submittedByUserId != null && state.currentUser?.id != null
+      ? c.submittedByUserId === state.currentUser.id
+      : c.analyst === state.currentUser.name
+  );
+
+  let subtitle = "Here's what's happening across your screening pipeline.";
+  let statCards = [
+    { label:'Total Cases', val: total, delta:`+${cases.filter(c=>(Date.now()-c.submitted)<7*864e5).length} this week`, color:'--brand', icon:'cases' },
+    { label:'Genuine', val: genuine, delta: total? Math.round(genuine/total*100)+'% of total':'—', color:'--safe', icon:'shieldcheck' },
+    { label:'Suspicious', val: suspicious, delta: total? Math.round(suspicious/total*100)+'% of total':'—', color:'--warn', icon:'alert' },
+    { label:'High Risk', val: highRisk, delta: total? Math.round(highRisk/total*100)+'% of total':'—', color:'--danger', icon:'alert' },
+    { label:'Pending Review', val: pending, delta: 'Needs reviewer action', color:'--brand-dark', icon:'audit' },
+  ];
+
+  if(role === 'Analyst'){
+    subtitle = 'Submit new identity screenings, track processing status, and monitor your cases awaiting review.';
+    const myPending = mySubmissions.filter(c=>c.status==='Pending Review').length;
+    statCards = [
+      { label:'My Submissions', val: mySubmissions.length, delta:`${myPending} pending review`, color:'--brand', icon:'scan' },
+      { label:'Pending Review', val: pending, delta:'Awaiting human reviewer', color:'--brand-dark', icon:'audit' },
+      { label:'Total Screened', val: total, delta:`+${cases.filter(c=>(Date.now()-c.submitted)<7*864e5).length} this week`, color:'--ink-900', icon:'cases' },
+      { label:'Genuine', val: genuine, delta: total? Math.round(genuine/total*100)+'% of total':'—', color:'--safe', icon:'shieldcheck' },
+      { label:'High Risk', val: highRisk, delta: total? Math.round(highRisk/total*100)+'% flagged':'—', color:'--danger', icon:'alert' },
+    ];
+  } else if(role === 'Reviewer'){
+    subtitle = 'Inspect pending cases, verify forensic & OCR evidence, and record human review decisions.';
+    const highRiskPending = pendingList.filter(c=>c.riskLevel==='High Risk').length;
+    statCards = [
+      { label:'Pending Review', val: pending, delta:`${highRiskPending} high risk in queue`, color:'--brand-dark', icon:'audit' },
+      { label:'High Risk', val: highRisk, delta:'Requires careful inspection', color:'--danger', icon:'alert' },
+      { label:'Suspicious', val: suspicious, delta:'Flagged signals', color:'--warn', icon:'alert' },
+      { label:'Approved', val: approved, delta: total? Math.round(approved/total*100)+'% of total':'—', color:'--safe', icon:'shieldcheck' },
+      { label:'Escalated / Rejected', val: escalatedOrRejected, delta:'Human dispositions', color:'--ink-900', icon:'cases' },
+    ];
+  } else if(role === 'Auditor'){
+    subtitle = 'Read-only compliance overview of screening outcomes, human dispositions, and audit activity.';
+    statCards = [
+      { label:'Total Cases', val: total, delta:`${pending} pending review`, color:'--brand', icon:'cases' },
+      { label:'Approved', val: approved, delta: total? Math.round(approved/total*100)+'% of total':'—', color:'--safe', icon:'shieldcheck' },
+      { label:'Escalated / Rejected', val: escalatedOrRejected, delta:'Flagged dispositions', color:'--danger', icon:'alert' },
+      { label:'High Risk AI Score', val: highRisk, delta: total? Math.round(highRisk/total*100)+'% of total':'—', color:'--warn', icon:'alert' },
+      { label:'Audit Events', val: state.auditBackend.loaded ? (state.auditBackend.summary?.total_events ?? state.auditBackend.total) : state.auditLog.length, delta:'Immutable log entries', color:'--ink-900', icon:'audit' },
+    ];
+  }
+
+  const tableCases = role === 'Reviewer'
+    ? pendingList.slice().sort((a,b)=>b.riskScore - a.riskScore).slice(0,6)
+    : role === 'Analyst'
+      ? (mySubmissions.length ? mySubmissions : cases).slice(0,6)
+      : cases.slice(0,6);
+
+  const tableTitle = role === 'Reviewer'
+    ? `Pending review queue (${pending})`
+    : role === 'Analyst'
+      ? (mySubmissions.length ? 'Your recent submissions' : 'Recent screening cases')
+      : 'Recent cases';
+
+  const tableSub = role === 'Reviewer'
+    ? 'Cases awaiting human review, ordered by highest AI risk score first'
+    : role === 'Analyst'
+      ? 'Track your submitted screenings separately from reviewer decisions'
+      : 'Latest submissions across the platform';
+
+  return `
+  ${renderDataSourceBanner()}
+  <div class="flex justify-between items-center" style="margin-bottom:18px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="margin:0;font-size:21px;">Welcome back, ${esc(state.currentUser.name.split(' ')[0])}</h2>
+      <p class="text-muted text-sm" style="margin:4px 0 0;">${subtitle}</p>
+    </div>
+    <div class="flex gap-8" style="flex-wrap:wrap;">
+      ${perms.create ? `<button class="btn btn-primary" data-nav="new-screening">${icon('plus')} New Screening</button>` : ''}
+      ${role === 'Reviewer' && pending > 0 ? `<button class="btn btn-outline" data-nav="cases">${icon('audit')} Open Review Queue (${pending})</button>` : ''}
+      ${role === 'Auditor' ? `<span class="badge badge-neutral">${icon('lock')} Read-Only Audit Mode</span>` : ''}
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    ${statCards.map(s=>`
+      <div class="stat-card">
+        <div class="stat-icon" style="color:var(${s.color})">${icon(s.icon)}</div>
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-val" style="color:var(${s.color})">${s.val}</div>
+        <div class="stat-delta text-muted">${s.delta}</div>
+      </div>`).join('')}
+  </div>
+
+  <div class="dash-grid">
+    <div class="card card-pad">
+      <div class="section-title">Screening volume — last 14 days</div>
+      <div class="section-sub">Cases submitted per day across the workspace</div>
+      <div class="chart-box"><canvas id="chartVolume"></canvas></div>
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Risk distribution</div>
+      <div class="section-sub">AI risk verdict breakdown across screened cases</div>
+      <div class="chart-box"><canvas id="chartRisk"></canvas></div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="card card-pad">
+      <div class="section-title">${tableTitle}</div>
+      <div class="section-sub">${tableSub}</div>
+      ${tableCases.length ? `
+      <div class="scroll-x">
+      <table class="data-table">
+        <thead><tr><th>Case</th><th>Applicant</th><th>Document</th><th>AI Risk</th><th>Status</th><th>Submitted</th></tr></thead>
+        <tbody>
+          ${tableCases.map(c=>`
+            <tr data-open-case="${esc(c.id)}" tabindex="0" role="button" aria-label="Open case ${esc(c.id)} for ${esc(c.applicant.name)}">
+              <td data-label="Case" class="case-id">${esc(c.id)}</td>
+              <td data-label="Applicant"><strong>${esc(c.applicant.name)}</strong></td>
+              <td data-label="Document">${esc(c.docType)}</td>
+              <td data-label="AI Risk"><span class="badge ${verdictBadgeClass(c.riskLevel)}">${c.riskLevel} (${c.riskScore})</span></td>
+              <td data-label="Status"><span class="badge ${statusBadgeClass(c.status)}">${c.status}</span></td>
+              <td data-label="Submitted" class="text-muted text-sm">${fmtDate(c.submitted)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>` : `<div class="empty-state" style="padding:28px 16px;">${icon('check')}<p>No cases in this queue right now.</p></div>`}
+      <div style="text-align:right;margin-top:10px;"><button class="btn btn-outline btn-sm" data-nav="cases">View all cases ${icon('chev')}</button></div>
+    </div>
+
+    ${role === 'Administrator' || role === 'Auditor' ? `
+    <div class="card card-pad">
+      <div class="flex justify-between items-center" style="margin-bottom:4px;">
+        <div class="section-title" style="margin:0;">Recent system &amp; audit activity</div>
+        <button class="btn btn-ghost btn-sm" data-nav="audit">Full log ${icon('chev')}</button>
+      </div>
+      <div class="section-sub">Latest recorded events across users and screenings</div>
+      ${(state.auditBackend.loaded ? state.auditBackend.items : state.auditLog).slice(0,5).map(l=>`
+        <div class="check-row">
+          <div>
+            <div class="text-sm" style="font-weight:600;">${esc(l.action)} <span class="text-xs text-faint">— ${esc(l.actor_name || l.actor || 'System')}</span></div>
+            <div class="text-xs text-muted">${esc(l.details || l.note || '')}</div>
+          </div>
+          <span class="text-xs text-faint" style="white-space:nowrap;">${fmtDateTime(l.timestamp || l.time)}</span>
+        </div>`).join('')}
+    </div>` : `
+    <div class="card card-pad">
+      <div class="section-title">Top source verification signals</div>
+      <div class="section-sub">Authoritative source check outcomes ${state.isDemoData ? '(simulated demo data)' : ''}</div>
+      <div class="chart-box-sm"><canvas id="chartSources"></canvas></div>
+    </div>`}
+  </div>`;
+}
+
+/* =========================================================================
+   CASE MANAGEMENT — list, search, filters
+   ========================================================================= */
+function filteredCases(){
+  const f = state.filters;
+  const scope = state.casesScope || 'all';
+  return state.cases.filter(c=>{
+    if(scope === 'mine'){
+      const isMine = (c.submittedByUserId != null && state.currentUser?.id != null)
+        ? c.submittedByUserId === state.currentUser.id
+        : c.analyst === state.currentUser?.name;
+      if(!isMine) return false;
+    }
+    if(scope === 'pending' && c.status !== 'Pending Review') return false;
+    if(scope === 'escalated' && c.status !== 'Escalated') return false;
+    if(f.q){
+      const q = f.q.toLowerCase();
+      const hay = (c.id+' '+c.applicant.name+' '+c.applicant.idNumber+' '+c.docType).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    if(f.risk!=='All' && c.riskLevel!==f.risk) return false;
+    if(f.status!=='All' && c.status!==f.status) return false;
+    if(f.docType!=='All' && c.docType!==f.docType) return false;
+    return true;
+  });
+}
+
+function renderCases(){
+  const perms = getCurrentPerms() || {};
+  const role = state.currentUser.role;
+  const list = filteredCases();
+  const f = state.filters;
+  const scope = state.casesScope || 'all';
+
+  const scopePills = role === 'Analyst'
+    ? [['all','All Cases'], ['mine','My Submissions'], ['pending','Pending Review']]
+    : role === 'Reviewer'
+      ? [['all','All Cases'], ['pending','Pending Review Queue']]
+      : [['all','All Cases'], ['pending','Pending Review'], ['escalated','Escalated']];
+
+  return `
+  ${renderDataSourceBanner()}
+  <div class="flex justify-between items-center" style="margin-bottom:14px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="margin:0 0 4px;font-size:21px;">Case Management</h2>
+      <p class="text-muted text-sm" style="margin:0;">${list.length} of ${state.cases.length} cases shown</p>
+    </div>
+    ${perms.create ? `<button class="btn btn-primary" data-nav="new-screening">${icon('plus')} New Screening</button>` : ''}
+  </div>
+
+  <div class="pill-tabs" role="tablist" aria-label="Case scope">
+    ${scopePills.map(([id,label])=>`<button type="button" class="pill-tab ${scope===id?'active':''}" data-cases-scope="${id}">${label}</button>`).join('')}
+  </div>
+
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="filter-bar" style="margin-bottom:0;">
+      <div class="search-input-wrap">
+        ${icon('search')}
+        <input class="input" id="caseSearch" placeholder="Search by applicant name, case ID or document number…" value="${esc(f.q)}">
+      </div>
+      <select class="input" id="filterRisk" aria-label="Filter by AI risk verdict">
+        ${['All','Genuine','Suspicious','High Risk'].map(v=>`<option value="${v}" ${f.risk===v?'selected':''}>${v==='All'?'All AI Verdicts':v}</option>`).join('')}
+      </select>
+      <select class="input" id="filterStatus" aria-label="Filter by human review status">
+        ${['All','Pending Review','Approved','Requires Further Verification','Rejected','Escalated'].map(v=>`<option value="${v}" ${f.status===v?'selected':''}>${v==='All'?'All Statuses':v}</option>`).join('')}
+      </select>
+      <select class="input" id="filterDoc" aria-label="Filter by document type">
+        ${['All',...DOC_TYPES].map(v=>`<option value="${v}" ${f.docType===v?'selected':''}>${v==='All'?'All Documents':v}</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-ghost btn-sm" id="clearFilters">Clear</button>
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    ${state.loadingCases ? renderDashboardSkeleton() : list.length ? `
+    <div class="scroll-x">
+    <table class="data-table">
+      <thead><tr><th>Case ID</th><th>Applicant</th><th>Document</th><th>AI Score</th><th>AI Verdict</th><th>Review Status</th><th>Analyst</th><th>Submitted</th></tr></thead>
+      <tbody>
+        ${list.map(c=>`
+          <tr data-open-case="${esc(c.id)}" tabindex="0" role="button" aria-label="Open case ${esc(c.id)} for ${esc(c.applicant.name)}">
+            <td data-label="Case ID" class="case-id">${esc(c.id)}</td>
+            <td data-label="Applicant"><strong>${esc(c.applicant.name)}</strong><div class="text-xs text-faint">${esc(c.applicant.idNumber)}</div></td>
+            <td data-label="Document">${esc(c.docType)}</td>
+            <td data-label="AI Score"><strong style="color:var(${verdictColorVar(c.riskLevel)})">${c.riskScore}</strong>/100</td>
+            <td data-label="AI Verdict"><span class="badge ${verdictBadgeClass(c.riskLevel)}">${c.riskLevel}</span></td>
+            <td data-label="Review Status"><span class="badge ${statusBadgeClass(c.status)}">${c.status}</span></td>
+            <td data-label="Analyst" class="text-sm">${esc(c.analyst)}</td>
+            <td data-label="Submitted" class="text-sm text-muted">${fmtDate(c.submitted)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>` : `<div class="empty-state">${icon('cases')}<p>No cases match your filters. Try adjusting search criteria or clearing filters.</p></div>`}
+  </div>`;
+}
+
+function renderChartsForView(){
+  Object.values(state.charts).forEach(c=>{ try{ c.destroy(); }catch(e){} });
+  state.charts = {};
+  if(state.view==='dashboard') renderDashboardCharts();
+  if(state.view==='case-detail') renderCaseDetailCharts();
+}
+
+function renderChartOrFallback(canvasId, chartKey, config, label){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  if(typeof Chart === 'undefined'){
+    canvas.parentElement.innerHTML = `<div class="chart-fallback">${label} is unavailable right now.</div>`;
+    return;
+  }
+  try{
+    state.charts[chartKey] = new Chart(canvas, config);
+  }catch(error){
+    console.warn(`ShieldX could not render ${label.toLowerCase()}.`, error);
+    canvas.parentElement.innerHTML = `<div class="chart-fallback">${label} could not be loaded.</div>`;
+  }
+}
+
+function renderDashboardCharts(){
+  const days = [];
+  const counts = [];
+  for(let i=13;i>=0;i--){
+    const d = daysAgo(i);
+    days.push(d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+    const dayKey = d.toDateString();
+    counts.push(state.cases.filter(c=>new Date(c.submitted).toDateString()===dayKey).length);
+  }
+  const volCtx = document.getElementById('chartVolume');
+  if(volCtx){
+    renderChartOrFallback('chartVolume', 'volume', {
+      type:'bar',
+      data:{ labels:days, datasets:[{ label:'Cases', data:counts, backgroundColor:'#0AA6A6', borderRadius:5, maxBarThickness:22 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales:{ y:{beginAtZero:true, ticks:{precision:0, font:{size:10.5}}, grid:{color:'#EDF1F6'} }, x:{ ticks:{font:{size:10}}, grid:{display:false} } } }
+    }, 'Screening volume chart');
+  }
+  const riskCtx = document.getElementById('chartRisk');
+  if(riskCtx){
+    const g = state.cases.filter(c=>c.riskLevel==='Genuine').length;
+    const s = state.cases.filter(c=>c.riskLevel==='Suspicious').length;
+    const h = state.cases.filter(c=>c.riskLevel==='High Risk').length;
+    renderChartOrFallback('chartRisk', 'risk', {
+      type:'doughnut',
+      data:{ labels:['Genuine','Suspicious','High Risk'], datasets:[{ data:[g,s,h], backgroundColor:['#178A5A','#B5720C','#C23434'], borderWidth:0 }] },
+      options:{ responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{size:11.5}, usePointStyle:true, pointStyle:'circle' } } } }
+    }, 'Risk distribution chart');
+  }
+  const srcCtx = document.getElementById('chartSources');
+  if(srcCtx){
+    const tally = {};
+    SOURCE_CHECKS_DEF.forEach(s=>tally[s]={Verified:0,'Not Found':0,Mismatch:0});
+    state.cases.forEach(c=>{
+  if (!c.analysis || !Array.isArray(c.analysis.source)) return;
+
+  c.analysis.source.forEach(s=>{
+    if (!s || !s.name || !s.status) return;
+    if (!tally[s.name]) return;
+    if (tally[s.name][s.status] === undefined) return;
+
+    tally[s.name][s.status]++;
+  });
+});
+    const labels = SOURCE_CHECKS_DEF.map(s=>s.replace(' Database','').replace(' Registry','').replace(' Screen','').replace(' Bureau',''));
+    renderChartOrFallback('chartSources', 'sources', {
+      type:'bar',
+      data:{ labels, datasets:[
+        { label:'Verified', data: SOURCE_CHECKS_DEF.map(s=>tally[s].Verified), backgroundColor:'#178A5A' },
+        { label:'Not Found', data: SOURCE_CHECKS_DEF.map(s=>tally[s]['Not Found']), backgroundColor:'#B5720C' },
+        { label:'Mismatch', data: SOURCE_CHECKS_DEF.map(s=>tally[s].Mismatch), backgroundColor:'#C23434' },
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10.5}}}},
+        scales:{ x:{ stacked:true, ticks:{font:{size:9.5}}, grid:{display:false} }, y:{ stacked:true, beginAtZero:true, ticks:{precision:0,font:{size:10}}, grid:{color:'#EDF1F6'} } } }
+    }, 'Source verification chart');
+  }
+}
+</script>
+</body>
+</html>
