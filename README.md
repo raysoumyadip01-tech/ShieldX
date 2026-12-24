@@ -1,4 +1,4 @@
-# ShieldX — AI-Based Fake Identity & Document Screening System (SIH 26188)
+# ShieldX — AI-Based Fake Identity & Document Screening System 
 
 ShieldX is a full-stack identity and document screening system built for **Smart India Hackathon (SIH) Problem Statement 26188** (AI-Based Fake Identity & Document Screening System for SSB). It combines multi-engine OCR, image anomaly heuristics, optional face comparison, explainable risk scoring, role-based access control (RBAC), persistent human review decisions, and a tamper-evident SHA-256 hash-chained audit trail.
 
