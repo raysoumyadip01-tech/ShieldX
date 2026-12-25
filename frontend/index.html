@@ -925,6 +925,13 @@ function buildFrontendDocs(w){
   ].filter(Boolean);
 }
 
+function maskSensitiveId(val){
+  const s = String(val || '').replace(/\s+/g, '');
+  if(!s) return '';
+  if(s.length <= 4) return '*'.repeat(s.length);
+  return '*'.repeat(s.length - 4) + s.slice(-4);
+}
+
 function adaptBackendResultToUi(backend,w){
   const documentFields =
     backend.document?.extracted_fields || {};
@@ -964,11 +971,18 @@ function adaptBackendResultToUi(backend,w){
       status = matchesInput ? 'matched' : 'conflicting';
     }
 
+    const displayValue = (hasOcr && key === 'document_number')
+      ? maskSensitiveId(rawVal)
+      : (hasOcr ? String(rawVal) : '');
+    const displayInput = (hasInput && key === 'document_number')
+      ? maskSensitiveId(inputVal)
+      : (hasInput ? String(inputVal) : '');
+
     return {
       label,
       key,
-      value: hasOcr ? String(rawVal) : '',
-      inputValue: hasInput ? String(inputVal) : '',
+      value: displayValue,
+      inputValue: displayInput,
       confidence: ocrConfidence,
       status,
       matchesInput,
@@ -1156,7 +1170,7 @@ function adaptBackendResultToUi(backend,w){
         return {
           label,
           key,
-          value: hasOcr ? String(rawVal) : '',
+          value: (hasOcr && key === 'document_number') ? maskSensitiveId(rawVal) : (hasOcr ? String(rawVal) : ''),
           confidence: bConf,
           status: hasOcr ? 'extracted' : 'missing',
         };
@@ -1188,6 +1202,8 @@ function adaptBackendResultToUi(backend,w){
       classification:crossDocument.classification,
       flags:crossDocFlags
     },
+
+    validation: backend.validation || null,
 
      source,
 
@@ -1482,6 +1498,7 @@ async function openCase(id){
       },
 
       document_back: detail.document_back || null,
+      validation: detail.validation || null,
 
       face_verification: {
         performed:
@@ -2207,7 +2224,38 @@ function renderSettingsSecurity(perms){
       <label class="toggle"><input type="checkbox" id="${id}" ${val?'checked':''} ${disabled?'disabled':''}><span class="slider"></span></label>
     </div>`;
   }
+  const validation = r.validation || null;
+  const valBadgeClass = (cat) => {
+    if(cat === 'HIGH_RISK_INDICATOR') return 'badge-danger';
+    if(cat === 'REVIEW_REQUIRED') return 'badge-warn';
+    if(cat === 'FORMAT_VALID') return 'badge-safe';
+    return 'badge-neutral';
+  };
+
   return `
+  ${validation ? `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="flex justify-between items-center" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="section-title" style="margin-bottom:2px;">Document intelligence &amp; validation</div>
+        <div class="section-sub" style="margin-bottom:0;">${esc(validation.disclaimer || 'Structural format checks do not verify government authenticity.')}</div>
+      </div>
+      <span class="badge ${valBadgeClass(validation.overall_status)}">${esc(validation.overall_status || 'UNABLE_TO_VERIFY')}</span>
+    </div>
+    ${(validation.masked_identifiers && (validation.masked_identifiers.ocr_document_number || validation.masked_identifiers.submitted_document_number)) ? `
+      <div class="text-xs text-muted" style="margin-bottom:10px;">
+        Masked ID (OCR): <code class="mono">${esc(validation.masked_identifiers.ocr_document_number || '—')}</code>
+        &nbsp;·&nbsp; Masked ID (Submitted): <code class="mono">${esc(validation.masked_identifiers.submitted_document_number || '—')}</code>
+      </div>` : ''}
+    ${(validation.findings || []).map(f=>`
+      <div class="evidence-item">
+        <div>
+          <div class="text-sm" style="font-weight:600;"><code class="text-xs">${esc(f.code)}</code> — ${esc(f.message)}</div>
+          ${f.recommended_action ? `<div class="text-xs text-muted" style="margin-top:2px;">Recommended: ${esc(f.recommended_action)}</div>` : ''}
+        </div>
+        <span class="badge ${valBadgeClass(f.category)}">${esc(f.category)}</span>
+      </div>`).join('')}
+  </div>` : ''}
   <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
     <div class="card card-pad">
       <div class="section-title">Encryption</div>
@@ -2241,7 +2289,38 @@ function renderSettingsSecurity(perms){
 
 function renderSettingsPrivacy(perms){
   const s = state.settings;
+  const validation = r.validation || null;
+  const valBadgeClass = (cat) => {
+    if(cat === 'HIGH_RISK_INDICATOR') return 'badge-danger';
+    if(cat === 'REVIEW_REQUIRED') return 'badge-warn';
+    if(cat === 'FORMAT_VALID') return 'badge-safe';
+    return 'badge-neutral';
+  };
+
   return `
+  ${validation ? `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="flex justify-between items-center" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="section-title" style="margin-bottom:2px;">Document intelligence &amp; validation</div>
+        <div class="section-sub" style="margin-bottom:0;">${esc(validation.disclaimer || 'Structural format checks do not verify government authenticity.')}</div>
+      </div>
+      <span class="badge ${valBadgeClass(validation.overall_status)}">${esc(validation.overall_status || 'UNABLE_TO_VERIFY')}</span>
+    </div>
+    ${(validation.masked_identifiers && (validation.masked_identifiers.ocr_document_number || validation.masked_identifiers.submitted_document_number)) ? `
+      <div class="text-xs text-muted" style="margin-bottom:10px;">
+        Masked ID (OCR): <code class="mono">${esc(validation.masked_identifiers.ocr_document_number || '—')}</code>
+        &nbsp;·&nbsp; Masked ID (Submitted): <code class="mono">${esc(validation.masked_identifiers.submitted_document_number || '—')}</code>
+      </div>` : ''}
+    ${(validation.findings || []).map(f=>`
+      <div class="evidence-item">
+        <div>
+          <div class="text-sm" style="font-weight:600;"><code class="text-xs">${esc(f.code)}</code> — ${esc(f.message)}</div>
+          ${f.recommended_action ? `<div class="text-xs text-muted" style="margin-top:2px;">Recommended: ${esc(f.recommended_action)}</div>` : ''}
+        </div>
+        <span class="badge ${valBadgeClass(f.category)}">${esc(f.category)}</span>
+      </div>`).join('')}
+  </div>` : ''}
   <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
     <div class="card card-pad">
       <div class="section-title">Data retention</div>
@@ -3376,7 +3455,38 @@ function renderAnalysisSections(r){
   const indicators = r.tamper.indicators || [];
   const reasons = r.tamper.reasons || [];
 
+  const validation = r.validation || null;
+  const valBadgeClass = (cat) => {
+    if(cat === 'HIGH_RISK_INDICATOR') return 'badge-danger';
+    if(cat === 'REVIEW_REQUIRED') return 'badge-warn';
+    if(cat === 'FORMAT_VALID') return 'badge-safe';
+    return 'badge-neutral';
+  };
+
   return `
+  ${validation ? `
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="flex justify-between items-center" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div class="section-title" style="margin-bottom:2px;">Document intelligence &amp; validation</div>
+        <div class="section-sub" style="margin-bottom:0;">${esc(validation.disclaimer || 'Structural format checks do not verify government authenticity.')}</div>
+      </div>
+      <span class="badge ${valBadgeClass(validation.overall_status)}">${esc(validation.overall_status || 'UNABLE_TO_VERIFY')}</span>
+    </div>
+    ${(validation.masked_identifiers && (validation.masked_identifiers.ocr_document_number || validation.masked_identifiers.submitted_document_number)) ? `
+      <div class="text-xs text-muted" style="margin-bottom:10px;">
+        Masked ID (OCR): <code class="mono">${esc(validation.masked_identifiers.ocr_document_number || '—')}</code>
+        &nbsp;·&nbsp; Masked ID (Submitted): <code class="mono">${esc(validation.masked_identifiers.submitted_document_number || '—')}</code>
+      </div>` : ''}
+    ${(validation.findings || []).map(f=>`
+      <div class="evidence-item">
+        <div>
+          <div class="text-sm" style="font-weight:600;"><code class="text-xs">${esc(f.code)}</code> — ${esc(f.message)}</div>
+          ${f.recommended_action ? `<div class="text-xs text-muted" style="margin-top:2px;">Recommended: ${esc(f.recommended_action)}</div>` : ''}
+        </div>
+        <span class="badge ${valBadgeClass(f.category)}">${esc(f.category)}</span>
+      </div>`).join('')}
+  </div>` : ''}
   <div class="dash-grid" style="grid-template-columns:1fr 1fr;">
     <div class="card card-pad">
       <div class="section-title">OCR extracted fields</div>

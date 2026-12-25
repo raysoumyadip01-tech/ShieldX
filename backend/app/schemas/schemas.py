@@ -41,6 +41,7 @@ class VerificationResponse(BaseModel):
     document_back: Optional[DocumentBackInfo] = None
     face_verification: FaceVerification
     cross_document: CrossDocumentVerification
+    validation: Optional[dict[str, Any]] = None
     anomalies: list[dict[str, Any]]
     explanations: dict[str, Any]
 

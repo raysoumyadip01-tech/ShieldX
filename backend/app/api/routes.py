@@ -63,6 +63,7 @@ from ..services import (
     face_service,
     risk_engine,
     hash_service,
+    document_validation_service,
 )
 from ..services.model_training_service import (
     create_model_candidate,
@@ -802,6 +803,33 @@ dl_vehicle_class: str | None = Form(None),
             )
 
         # ====================================================
+        # DOCUMENT INTELLIGENCE & VALIDATION ENGINE
+        # ====================================================
+
+        validation_result = document_validation_service.validate_document(
+            document_type=document_type,
+            extracted_fields=ocr_result.get("fields", {}),
+            ocr_confidence=ocr_result.get("avg_confidence"),
+            back_extracted_fields=back_ocr_payload.get("extracted_fields", {}),
+            back_provided=back_ocr_payload["provided"],
+            applicant_fields=applicant_fields,
+            submitted_doc_numbers={
+                "aadhaar": aadhaar_number,
+                "pan": pan_number,
+                "passport": passport_number,
+                "voter_id": voter_id_number,
+                "driving_licence": dl_number,
+            },
+            dates_metadata={
+                "passport_expiry": passport_expiry,
+                "dl_issue_date": dl_issue_date,
+                "dl_valid_till": dl_valid_till,
+                "visa_expiry": visa_expiry,
+            },
+            pages_processed=ocr_result.get("pages_processed"),
+        )
+
+        # ====================================================
         # RISK FUSION
         # ====================================================
 
@@ -820,6 +848,8 @@ dl_vehicle_class: str | None = Form(None),
             ),
 
             cross_document=cross_document,
+
+            validation_result=validation_result,
         )
 
         # ====================================================
@@ -950,6 +980,8 @@ dl_vehicle_class: str | None = Form(None),
 
             "cross_document": cross_document,
 
+            "validation": validation_result,
+
             "anomalies": anomalies.get(
                 "indicators",
                 [],
@@ -995,25 +1027,26 @@ dl_vehicle_class: str | None = Form(None),
             review_status="Pending Review",
             verification_data={
                 "document_type": document_type,
-                "passport_number": passport_number,
+                "passport_number": document_validation_service.mask_identifier(passport_number),
                 "nationality": nationality,
                 "gender": gender,
                 "passport_expiry": passport_expiry,
-                "visa_number": visa_number,
+                "visa_number": document_validation_service.mask_identifier(visa_number),
                 "visa_type": visa_type,
                 "visa_entry_validation": visa_entry_validation,
                 "visa_stay_duration": visa_stay_duration,
                 "visa_expiry": visa_expiry,
-                "aadhaar_number": aadhaar_number,
-                "voter_id_number": voter_id_number,
+                "aadhaar_number": document_validation_service.mask_identifier(aadhaar_number),
+                "voter_id_number": document_validation_service.mask_identifier(voter_id_number),
                 "voter_state": voter_state,
-                "pan_number": pan_number,
+                "pan_number": document_validation_service.mask_identifier(pan_number),
                 "pan_father_name": pan_father_name,
-                "dl_number": dl_number,
+                "dl_number": document_validation_service.mask_identifier(dl_number),
                 "dl_state": dl_state,
                 "dl_issue_date": dl_issue_date,
                 "dl_valid_till": dl_valid_till,
                 "dl_vehicle_class": dl_vehicle_class,
+                "validation": validation_result,
                 "document_back": {
                     "provided": back_ocr_payload["provided"],
                     "ocr_confidence": back_ocr_payload["ocr_confidence"],
@@ -1384,6 +1417,9 @@ def screening_detail(
         ],
         "document_back": (
             (screening.verification_data or {}).get("document_back")
+        ),
+        "validation": (
+            (screening.verification_data or {}).get("validation")
         ),
         "created_at": (
             screening.created_at.isoformat()

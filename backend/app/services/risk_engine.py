@@ -3,6 +3,7 @@ def score(
     anomaly_score,
     face_similarity,
     cross_document=None,
+    validation_result=None,
 ):
     ocr = 0.5 if ocr_confidence is None else max(0, min(1, ocr_confidence))
     anomaly = 0 if anomaly_score is None else max(0, min(1, anomaly_score))
@@ -59,6 +60,25 @@ def score(
             for mismatch in mismatches[:4]:
                 reasons.append(mismatch)
 
+    # Document intelligence & validation findings (bounded; uncertainty adds 0 risk).
+    validation_findings = (validation_result or {}).get("findings") or []
+    high_risk_findings = [
+        f for f in validation_findings if f.get("category") == "HIGH_RISK_INDICATOR"
+    ]
+    review_findings = [
+        f for f in validation_findings if f.get("category") == "REVIEW_REQUIRED"
+    ]
+
+    if high_risk_findings:
+        risk += min(30, len(high_risk_findings) * 15)
+        for f in high_risk_findings[:3]:
+            reasons.append(f.get("message", f.get("code", "Validation indicator")))
+
+    if review_findings:
+        risk += min(15, len(review_findings) * 5)
+        for f in review_findings[:2]:
+            reasons.append(f.get("message", f.get("code", "Review indicator")))
+
     value = int(max(0, min(100, risk)))
 
     classification = (
@@ -73,10 +93,11 @@ def score(
         "risk_score": value,
         "classification": classification,
         "explanations": {
-            "anomaly_score": anomaly,
+            "anomaly_score": anomaly_score if anomaly_score is not None else anomaly,
             "ocr_confidence": ocr,
             "face_similarity": face_similarity,
             "cross_document": cross_document,
+            "validation_status": (validation_result or {}).get("overall_status"),
             "reasons": reasons,
             "note": (
                 "Prototype heuristic score for hackathon demonstration; "
