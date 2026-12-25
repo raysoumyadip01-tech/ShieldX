@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from .paddle_ocr_service import run_paddle_ocr
-from .sarvam_service import run_sarvam_digitise
+from .sarvam_service import is_external_sarvam_enabled, run_sarvam_digitise
 
 try:
     import pytesseract
@@ -399,6 +399,19 @@ def hybrid_ocr(img_cv, source_path=None):
         source_path=source_path,
     )
 
+    if not is_external_sarvam_enabled():
+        return {
+            **local_result,
+            "engine": local_result.get("engine") or "none",
+            "local_engine": local_result.get("engine"),
+            "local_text": local_result.get("text", ""),
+            "external_ocr_used": False,
+            "sarvam_text": "",
+            "sarvam_blocks": [],
+            "sarvam_job_id": None,
+            "sarvam_error": None,
+        }
+
     sarvam_result = {
         "success": False,
         "text": "",
@@ -442,6 +455,7 @@ def hybrid_ocr(img_cv, source_path=None):
             "local_text": local_result.get(
                 "text", ""
             ),
+            "external_ocr_used": True,
             "sarvam_text": sarvam_text,
             "sarvam_blocks": sarvam_result.get(
                 "blocks", []
@@ -454,6 +468,7 @@ def hybrid_ocr(img_cv, source_path=None):
     return {
         **local_result,
         "engine": "hybrid_local_fallback",
+        "external_ocr_used": False,
         "sarvam_text": "",
         "sarvam_blocks": [],
         "sarvam_job_id": sarvam_result.get(

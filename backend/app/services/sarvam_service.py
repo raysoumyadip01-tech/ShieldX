@@ -3,20 +3,52 @@ import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sarvamai import SarvamAI
+
+try:
+    from sarvamai import SarvamAI
+except ImportError:
+    SarvamAI = None
 
 
 load_dotenv()
 
-SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
+_PLACEHOLDER_KEYS = {"", "YOUR_SARVAM_API_KEY", "CHANGE_THIS"}
+_cached_client = None
+_cached_api_key = None
 
-if not SARVAM_API_KEY:
-    raise RuntimeError("SARVAM_API_KEY is not configured.")
+
+def is_external_sarvam_enabled() -> bool:
+    """External Sarvam OCR is disabled by default and requires explicit opt-in."""
+    val = os.getenv("ENABLE_EXTERNAL_SARVAM_OCR", "false").strip().lower()
+    return val in {"1", "true", "yes", "on"}
 
 
-client = SarvamAI(
-    api_subscription_key=SARVAM_API_KEY
-)
+def _get_sarvam_api_key() -> str | None:
+    """Return configured Sarvam API key, treating missing/placeholder values as unset."""
+    key = (os.getenv("SARVAM_API_KEY") or "").strip()
+    if not key or key.upper() in _PLACEHOLDER_KEYS:
+        return None
+    return key
+
+
+def is_sarvam_configured() -> bool:
+    """Return True only when sarvamai is available and a non-placeholder key is set."""
+    return SarvamAI is not None and _get_sarvam_api_key() is not None
+
+
+def get_sarvam_client():
+    """Lazily initialize and return the SarvamAI client, or None if unavailable."""
+    global _cached_client, _cached_api_key
+
+    api_key = _get_sarvam_api_key()
+    if SarvamAI is None or not api_key:
+        return None
+
+    if _cached_client is None or _cached_api_key != api_key:
+        _cached_client = SarvamAI(api_subscription_key=api_key)
+        _cached_api_key = api_key
+
+    return _cached_client
 
 
 def _get_mime_type(file_path: str) -> str:
@@ -47,6 +79,27 @@ def run_sarvam_digitise(
     Send a document to Sarvam Document AI, wait for completion,
     and return normalized OCR/layout information.
     """
+
+    if not is_external_sarvam_enabled():
+        return {
+            "success": False,
+            "text": "",
+            "blocks": [],
+            "pages": [],
+            "job_id": None,
+            "error": "External Sarvam OCR is disabled.",
+        }
+
+    client = get_sarvam_client()
+    if client is None:
+        return {
+            "success": False,
+            "text": "",
+            "blocks": [],
+            "pages": [],
+            "job_id": None,
+            "error": "SARVAM_API_KEY is not configured or sarvamai is unavailable.",
+        }
 
     path = Path(file_path)
 

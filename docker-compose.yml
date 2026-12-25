@@ -10,7 +10,8 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
-      SARVAM_API_KEY: ${SARVAM_API_KEY}
+      ENABLE_EXTERNAL_SARVAM_OCR: ${ENABLE_EXTERNAL_SARVAM_OCR:-false}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
