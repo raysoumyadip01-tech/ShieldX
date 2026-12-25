@@ -8,15 +8,33 @@ os.environ["FLAGS_enable_pir_api"] = "0"
 from paddleocr import PaddleOCR
 
 
-# Create the PaddleOCR engine once.
+# Create the default English PaddleOCR engine once, and cache any additional
+# language engines lazily if supported by the installed PaddleOCR models.
 ocr_engine = PaddleOCR(
     lang="en",
     device="cpu",
     enable_mkldnn=False,
 )
+_PADDLE_ENGINES: dict[str, object] = {"en": ocr_engine}
+SUPPORTED_PADDLE_LANGUAGES = {"en", "hi"}
 
 
-def run_paddle_ocr(image_path: str) -> dict:
+def _get_paddle_engine(lang: str = "en"):
+    normalized = (lang or "en").strip().lower()
+    if normalized not in SUPPORTED_PADDLE_LANGUAGES:
+        return None
+    if normalized in _PADDLE_ENGINES:
+        return _PADDLE_ENGINES[normalized]
+    engine = PaddleOCR(
+        lang=normalized,
+        device="cpu",
+        enable_mkldnn=False,
+    )
+    _PADDLE_ENGINES[normalized] = engine
+    return engine
+
+
+def run_paddle_ocr(image_path: str, lang: str = "en") -> dict:
     """
     Run PaddleOCR and return structured OCR information.
 
@@ -26,6 +44,7 @@ def run_paddle_ocr(image_path: str) -> dict:
         lines
         average_confidence
         detected_text_regions
+        language_used
         error
     """
 
@@ -38,11 +57,23 @@ def run_paddle_ocr(image_path: str) -> dict:
             "lines": [],
             "average_confidence": None,
             "detected_text_regions": 0,
+            "language_used": lang,
             "error": f"File not found: {image_path}",
         }
 
     try:
-        result = ocr_engine.predict(str(path))
+        engine = _get_paddle_engine(lang)
+        if engine is None:
+            return {
+                "success": False,
+                "text": "",
+                "lines": [],
+                "average_confidence": None,
+                "detected_text_regions": 0,
+                "language_used": lang,
+                "error": f"PaddleOCR language '{lang}' is not supported by installed models.",
+            }
+        result = engine.predict(str(path))
 
         lines = []
         all_text = []
@@ -116,6 +147,7 @@ def run_paddle_ocr(image_path: str) -> dict:
             "lines": lines,
             "average_confidence": average_confidence,
             "detected_text_regions": len(lines),
+            "language_used": lang,
             "error": None,
         }
 
@@ -126,5 +158,6 @@ def run_paddle_ocr(image_path: str) -> dict:
             "lines": [],
             "average_confidence": None,
             "detected_text_regions": 0,
+            "language_used": lang,
             "error": str(exc),
         }

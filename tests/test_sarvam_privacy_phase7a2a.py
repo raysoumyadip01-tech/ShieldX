@@ -137,7 +137,8 @@ def test_hybrid_ocr_explicit_opt_in_with_key_uses_sarvam_and_sets_metadata(
     assert res["sarvam_job_id"] == "job-synthetic-1"
     assert res["local_engine"] == "paddleocr"
     assert res["avg_confidence"] == 0.88
-    assert res["fields"]["date_of_birth"] == "01/01/1995"
+    assert res["fields"]["date_of_birth"] == "1995-01-01"
+    assert res["fields"]["date_of_birth_raw"] == "01/01/1995"
 
 
 def test_configuration_files_have_privacy_defaults_and_pypdf():

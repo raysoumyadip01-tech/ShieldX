@@ -2,6 +2,8 @@ FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
+    tesseract-ocr-hin \
+    tesseract-ocr-ben \
     poppler-utils \
     libgl1 \
     libglib2.0-0 \
