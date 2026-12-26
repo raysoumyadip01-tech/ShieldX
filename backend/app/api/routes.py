@@ -65,6 +65,7 @@ from ..services import (
     hash_service,
     document_validation_service,
 )
+from ..services import forensics_service
 from ..services.model_training_service import (
     create_model_candidate,
 )
@@ -382,6 +383,7 @@ def compare_documents(
 # ============================================================
 
 @router.get("/health")
+@router.get("/api/v1/health")
 async def health():
 
     return {
@@ -802,6 +804,27 @@ dl_vehicle_class: str | None = Form(None),
                 )
             )
 
+        # Input size/page/pixel limits are enforced before this bounded
+        # synchronous analysis. No hard timeout is claimed: Python threads
+        # cannot be safely cancelled once native analysis has started.
+        forensic_result = {
+            "status": "NOT_RUN", "overall_status": "UNABLE_TO_VERIFY", "forensic_score": None,
+            "confidence": None, "coverage": {}, "signals": [],
+            "limitations": ["Forensic analysis did not complete."],
+        }
+        try:
+            forensic_result = forensics_service.analyze_document_forensics(
+                source_path=doc_path,
+                ocr_text=None,
+            )
+            forensic_result = {**forensic_result, "status": "SUCCESS" if forensic_result.get("overall_status") == "LOW_CONCERN" else ("NEGATIVE" if forensic_result.get("overall_status") in {"REVIEW_REQUIRED", "HIGH_RISK_INDICATOR"} else "UNAVAILABLE")}
+        except Exception:
+            forensic_result = {
+                "status": "ERROR", "overall_status": "UNABLE_TO_VERIFY", "forensic_score": None,
+                "confidence": None, "coverage": {"signals_errored": ["execution"]},
+                "signals": [], "limitations": ["Forensic analysis was unavailable or exceeded its time limit."],
+            }
+
         # ====================================================
         # DOCUMENT INTELLIGENCE & VALIDATION ENGINE
         # ====================================================
@@ -828,6 +851,32 @@ dl_vehicle_class: str | None = Form(None),
             },
             pages_processed=ocr_result.get("pages_processed"),
         )
+
+        # Persist only a small allowlist of OCR fields; identifiers are masked
+        # and raw OCR text is intentionally excluded from canonical evidence.
+        ocr_fields = ocr_result.get("fields", {}) or {}
+        safe_ocr_fields = {
+            key: (document_validation_service.mask_identifier(str(value)) if key in {"document_number", "aadhaar_number", "pan_number", "passport_number", "voter_id_number", "dl_number"} else value)
+            for key, value in ocr_fields.items()
+            if key in {"name", "date_of_birth", "date_of_birth_normalized", "gender", "document_type", "document_number", "aadhaar_number", "pan_number", "passport_number", "voter_id_number", "dl_number", "address"}
+            and value is not None and isinstance(value, (str, int, float, bool))
+        }
+        evidence = {
+            "schema_version": 1,
+            "processing": {"status": "SUCCESS", "forensics_execution": "synchronous_with_input_resource_limits"},
+            "ocr": {"status": "SUCCESS" if ocr_result.get("avg_confidence") is not None else "UNAVAILABLE", "confidence": ocr_result.get("avg_confidence"), "extracted_fields": safe_ocr_fields},
+            "validation": {"status": ("UNAVAILABLE" if validation_result.get("overall_status") == "UNABLE_TO_VERIFY" else ("NEGATIVE" if validation_result.get("overall_status") in {"REVIEW_REQUIRED", "HIGH_RISK_INDICATOR"} else "SUCCESS")), "result": validation_result},
+            "anomaly": {"status": ("UNAVAILABLE" if anomalies.get("anomaly_score") is None else ("NEGATIVE" if anomalies.get("anomaly_score", 0) > 0 else "SUCCESS")), "score": anomalies.get("anomaly_score"), "indicators": anomalies.get("indicators", [])},
+            "forensics": forensic_result,
+            "face_comparison": {
+                "status": ("NOT_RUN" if not selfie_path else ("SUCCESS" if face_result.get("performed") else "UNAVAILABLE")),
+                "performed": bool(face_result.get("performed")),
+                "similarity": face_result.get("similarity"),
+                "outcome": "SIMILARITY_MEASURED" if face_result.get("performed") and face_result.get("similarity") is not None else ("UNAVAILABLE" if selfie_path else "NOT_PERFORMED"),
+                "notes": face_result.get("notes"),
+                "limitations": ["SSIM image similarity is not biometric identity verification; no match threshold is asserted."],
+            },
+        }
 
         # ====================================================
         # RISK FUSION
@@ -990,6 +1039,7 @@ dl_vehicle_class: str | None = Form(None),
             "explanations": risk[
                 "explanations"
             ],
+            "evidence": evidence,
         }
 
         # ====================================================
@@ -1047,6 +1097,7 @@ dl_vehicle_class: str | None = Form(None),
                 "dl_valid_till": dl_valid_till,
                 "dl_vehicle_class": dl_vehicle_class,
                 "validation": validation_result,
+                "evidence": evidence,
                 "document_back": {
                     "provided": back_ocr_payload["provided"],
                     "ocr_confidence": back_ocr_payload["ocr_confidence"],
@@ -1421,6 +1472,7 @@ def screening_detail(
         "validation": (
             (screening.verification_data or {}).get("validation")
         ),
+        "evidence": (screening.verification_data or {}).get("evidence"),
         "created_at": (
             screening.created_at.isoformat()
             if screening.created_at
@@ -1434,6 +1486,48 @@ def screening_detail(
             }
             for flag in flags
         ],
+    }
+
+
+@router.get("/api/v1/screenings/{request_id}/export")
+def export_screening_json(
+    request_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_user_with_any_permission("screen", "review", "audit")
+    ),
+):
+    screening = db.query(Screening).filter(Screening.request_id == request_id).first()
+    if not screening:
+        raise HTTPException(status_code=404, detail="Screening not found.")
+    if current_user.role == Role.ANALYST.value and screening.submitted_by_user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You are not authorized to access this screening.")
+
+    data = screening.verification_data or {}
+    raw = data.get("evidence") if isinstance(data, dict) else None
+    modules = ("ocr", "validation", "anomaly", "forensics", "face_comparison")
+    evidence = {"schema_version": 1}
+    scalar_fields = {"status", "confidence", "score", "similarity", "performed", "outcome", "overall_status"}
+    for module in modules:
+        item = raw.get(module) if isinstance(raw, dict) else None
+        evidence[module] = ({k: item[k] for k in scalar_fields if isinstance(item, dict) and k in item and isinstance(item[k], (str, int, float, bool, type(None)))}
+                            if isinstance(item, dict) else {"status": "UNAVAILABLE"})
+        if evidence[module].get("status") not in {"SUCCESS", "NEGATIVE", "UNAVAILABLE", "ERROR", "NOT_RUN"}:
+            evidence[module]["status"] = "UNAVAILABLE"
+    create_audit_event(
+        db, action="SCREENING_REPORT_EXPORTED", result="SUCCESS",
+        request_id=screening.request_id, actor_id=str(current_user.id),
+        actor_role=current_user.role,
+        details={"case_id": screening.request_id, "format": "json", "masked": True},
+    )
+    db.commit()
+    return {
+        "case_id": screening.request_id,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "pii_masked": True,
+        "result": {"risk_score": screening.risk_score, "classification": screening.classification,
+                   "review_status": screening.review_status, "created_at": screening.created_at.isoformat() if screening.created_at else None},
+        "evidence": evidence if evidence is not None else {"status": "UNAVAILABLE", "reason": "Persisted evidence is unavailable."},
     }
 
 

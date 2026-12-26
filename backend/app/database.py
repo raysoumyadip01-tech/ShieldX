@@ -31,8 +31,9 @@ connect_args = (
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
-class Base(DeclarativeBase):
-    pass
+if "Base" not in globals():
+    class Base(DeclarativeBase):
+        pass
 
 def get_db():
     db = SessionLocal()
@@ -112,6 +113,14 @@ def init_db():
     from . import models  # noqa
     from . import audit  # noqa
     Base.metadata.create_all(bind=engine)
+    # Initialize the singleton policy row idempotently on both supported dialects.
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+    from sqlalchemy.dialects.postgresql import insert as postgres_insert
+    from .models import WorkspaceSettings
+    if inspect(engine).has_table(WorkspaceSettings.__tablename__):
+        with engine.begin() as conn:
+            insert = sqlite_insert if engine.dialect.name == "sqlite" else postgres_insert
+            conn.execute(insert(WorkspaceSettings.__table__).values(id=1, version=1, anonymize_exports=True).on_conflict_do_nothing(index_elements=["id"]))
     _ensure_screening_ownership_column()
     _ensure_screening_review_columns()
     _ensure_user_token_version_column()

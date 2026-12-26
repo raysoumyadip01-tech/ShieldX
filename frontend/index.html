@@ -1923,7 +1923,7 @@ function attachViewHandlers(){
       });
     });
     const dl = document.getElementById('downloadReportBtn');
-    if(dl) dl.addEventListener('click', ()=>{ downloadReport(state.cases.find(x=>x.id===state.caseFocusId)); });
+    if(dl) dl.addEventListener('click', ()=>{ downloadReport(state.caseFocusId); });
   }
 
   if(state.view==='audit'){
@@ -2738,7 +2738,26 @@ function renderCaseOverviewTab(c, perms){
 }
 
 function renderCaseAnalysisTab(c){
-  return renderAnalysisSections(c.analysis);
+  const evidence = c.backendDetail?.evidence;
+  if (!evidence) {
+    return `<div class="card card-pad" role="status"><strong>Evidence unavailable.</strong><div class="text-sm text-muted">No persisted backend evidence bundle is available for this case. Demo analysis is not shown as screening evidence.</div></div>`;
+  }
+  return renderEvidenceBundle(evidence);
+}
+
+function renderEvidenceBundle(evidence){
+  const statusLabel = s => ({SUCCESS:'Completed with no findings', NEGATIVE:'Completed with findings', UNAVAILABLE:'Unavailable', ERROR:'Failed', NOT_RUN:'Not performed'}[s] || 'Status unknown');
+  const blocks = ['ocr','validation','anomaly','forensics','face_comparison'].map(key => {
+    const item = evidence[key] || {};
+    const status = item.status || 'UNAVAILABLE';
+    const detail = key === 'ocr' ? `Confidence: ${item.confidence == null ? 'Unknown' : `${Math.round(item.confidence * 100)}%`}. Fields: ${JSON.stringify(item.extracted_fields || {})}`
+      : key === 'validation' ? JSON.stringify(item.result || {})
+      : key === 'anomaly' ? `Score: ${item.score == null ? 'Unknown' : item.score}. ${JSON.stringify(item.indicators || [])}`
+      : key === 'forensics' ? `${item.overall_status || 'No finding status'}. ${JSON.stringify(item.signals || [])}`
+      : `Comparison performed: ${item.performed === true ? 'yes' : item.performed === false ? 'no' : 'unknown'}. Similarity: ${item.similarity == null ? 'Unknown' : item.similarity}. ${item.limitations?.join(' ') || ''}`;
+    return `<div class="evidence-item"><div><strong>${esc(key.replaceAll('_',' '))}</strong><div class="text-sm text-muted">${esc(statusLabel(status))}: ${esc(detail)}</div></div><span class="badge ${status==='NEGATIVE'?'badge-warn':status==='ERROR'?'badge-danger':'badge-neutral'}">${esc(status)}</span></div>`;
+  }).join('');
+  return `<div class="card card-pad" style="margin-bottom:16px"><div class="section-title">Persisted screening evidence</div><div class="section-sub">Evidence is from the backend case record. Similarity and heuristic findings are advisory, not proof of identity or fraud.</div>${blocks}</div>`;
 }
 
 function renderCaseAuditTab(c){
@@ -2758,19 +2777,16 @@ function renderCaseAuditTab(c){
 }
 
 function renderCaseReportTab(c){
-  const r = c.analysis;
   return `
   <div class="card card-pad">
     <div class="flex justify-between items-center" style="margin-bottom:14px;flex-wrap:wrap;gap:10px;">
       <div>
         <div class="section-title" style="margin-bottom:0;">Screening report</div>
-        <div class="section-sub" style="margin-bottom:0;">Generated on demand from live case data.</div>
+        <div class="section-sub" style="margin-bottom:0;">The downloadable report is generated from persisted backend results and masked server-side.</div>
       </div>
-      <button class="btn btn-primary btn-sm" id="downloadReportBtn">${icon('download')} Download report (.html)</button>
+      <button class="btn btn-primary btn-sm" id="downloadReportBtn">${icon('download')} Download masked JSON report</button>
     </div>
-    <div class="report-preview" id="reportPrintArea">
-      ${buildReportHtml(c)}
-    </div>
+    <div class="text-sm text-muted" role="note">The legacy browser-generated preview is disabled because it may contain applicant information or simulated analysis.</div>
   </div>`;
 }
 
@@ -2814,22 +2830,27 @@ function buildReportHtml(c){
   `;
 }
 
-function downloadReport(c){
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>ShieldX Report — ${c.id}</title>
-  <style>body{font-family:Arial,sans-serif;max-width:720px;margin:40px auto;color:#101828;font-size:13px;}
-  h3{margin-top:22px;} table{width:100%;border-collapse:collapse;} td,th{padding:6px 0;border-bottom:1px solid #eee;}
-  .badge{padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;background:#eee;}</style></head>
-  <body>${buildReportHtml(c)}</body></html>`;
-  const blob = new Blob([html], { type:'text/html' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `ShieldX_Report_${c.id}.html`;
-  document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
-  logAudit('Report Generated', `Report downloaded for case ${c.id}.`, c.id);
-  toast('Report downloaded.', 'ok');
+async function downloadReport(requestId){
+  try {
+    const response = await shieldxFetch(`/api/v1/screenings/${encodeURIComponent(requestId)}/export`);
+    if(!response.ok){
+      toast(response.status === 403 ? 'You are not authorized to export this case.' : 'Report export is unavailable.', 'err');
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ShieldX_Report_${requestId}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast('Masked JSON report downloaded.', 'ok');
+  } catch (_) {
+    toast('Report export failed. Please sign in and try again.', 'err');
+  }
 }
-
 function recordReviewDecision(c, status){
   const perms = getCurrentPerms();
   if(!perms || !perms.review){
@@ -3396,6 +3417,7 @@ function renderWizardStep3(w){
   const r = w.result;
   const f = r.fusion;
   const perms = getCurrentPerms() || {};
+  const liveEvidence = r.backendResponse?.evidence;
   return `
   <div class="card card-pad" style="margin-bottom:16px;">
     <div class="flex" style="gap:24px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
@@ -3415,6 +3437,7 @@ function renderWizardStep3(w){
     </div>
   </div>
 
+  ${liveEvidence ? renderEvidenceBundle(liveEvidence) : `<div class="card card-pad" role="status"><strong>Demo result</strong><div class="text-sm text-muted">This simulated result is not a persisted backend screening.</div></div>`}
   ${renderAnalysisSections(r)}
 
   ${perms.review ? `

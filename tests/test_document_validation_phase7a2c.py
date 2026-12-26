@@ -270,6 +270,22 @@ def test_end_to_end_validation_rbac_masking_and_sarvam_privacy(tmp_path, monkeyp
         "analyze_document",
         lambda *args, **kwargs: {"anomaly_score": 0.1, "indicators": []},
     )
+    forensic_calls = []
+    forensic_mode = {"value": "success"}
+    forensic_payload = {
+        "overall_status": "LOW_CONCERN", "forensic_score": 0.0,
+        "confidence": 0.8, "coverage": {"signals_executed": ["pdf_structure"]},
+        "signals": [{"source": "pdf_structure", "severity": "low", "explanation": "No suspicious structure signal."}],
+        "limitations": ["Probabilistic signals only."],
+    }
+    def fake_forensics(**kwargs):
+        forensic_calls.append(kwargs)
+        if forensic_mode["value"] == "error":
+            raise RuntimeError("synthetic forensic failure")
+        if forensic_mode["value"] == "unavailable":
+            return {"overall_status": "UNABLE_TO_VERIFY", "forensic_score": None, "confidence": 0.0, "coverage": {"signals_errored": ["file_load"]}, "signals": [], "limitations": []}
+        return forensic_payload
+    monkeypatch.setattr(routes_mod.forensics_service, "analyze_document_forensics", fake_forensics)
     monkeypatch.setattr(
         routes_mod.authorized_source_service,
         "verify_document",
@@ -328,6 +344,14 @@ def test_end_to_end_validation_rbac_masking_and_sarvam_privacy(tmp_path, monkeyp
     assert body["validation"]["overall_status"] == "FORMAT_VALID"
     assert body["validation"]["masked_identifiers"]["ocr_document_number"] == "********1098"
     assert "987654321098" not in str(body["validation"])
+    evidence = body["evidence"]
+    assert len(forensic_calls) == 2  # Administrator and Analyst requests both executed the route.
+    assert evidence["ocr"]["status"] == "SUCCESS"
+    assert evidence["ocr"]["extracted_fields"]["document_number"] == "********1098"
+    assert evidence["validation"]["status"] == "SUCCESS"
+    assert evidence["anomaly"]["status"] == "NEGATIVE"
+    assert evidence["forensics"]["status"] == "SUCCESS"
+    assert evidence["face_comparison"]["status"] == "NOT_RUN"
 
     # Ownership: Analyst A & Reviewer & Auditor & Admin can read; Analyst B gets 403
     assert client.get(f"/api/v1/screenings/{req_id}", headers=_hdr(users["analyst_a"])).status_code == 200
@@ -335,6 +359,7 @@ def test_end_to_end_validation_rbac_masking_and_sarvam_privacy(tmp_path, monkeyp
     assert client.get(f"/api/v1/screenings/{req_id}", headers=_hdr(users["reviewer"])).status_code == 200
     assert client.get(f"/api/v1/screenings/{req_id}", headers=_hdr(users["auditor"])).status_code == 200
     assert client.get(f"/api/v1/screenings/{req_id}", headers=_hdr(users["admin"])).status_code == 200
+    assert client.get(f"/api/v1/screenings/{req_id}", headers=_hdr(users["analyst_a"])).json()["evidence"] == evidence
 
     # Persisted verification_data masks aadhaar_number
     db = TestingSessionLocal()
@@ -342,7 +367,42 @@ def test_end_to_end_validation_rbac_masking_and_sarvam_privacy(tmp_path, monkeyp
     assert row is not None
     assert row.verification_data["aadhaar_number"] == "********1098"
     assert row.verification_data["validation"]["overall_status"] == "FORMAT_VALID"
+    assert row.verification_data["evidence"] == evidence
     db.close()
+
+    # A performed SSIM comparison reports a measurement, never a biometric match.
+    monkeypatch.setattr(routes_mod.face_service, "compare_faces", lambda *args, **kwargs: {"performed": True, "similarity": 0.88, "notes": None})
+    face_resp = client.post(
+        "/api/v1/verify/document", headers=_hdr(users["analyst_a"]),
+        files={"document": ("face.png", _make_png(), "image/png"), "selfie": ("selfie.png", _make_png(), "image/png")},
+    )
+    assert face_resp.status_code == 200
+    face_evidence = face_resp.json()["evidence"]["face_comparison"]
+    assert face_evidence["status"] == "SUCCESS"
+    assert face_evidence["similarity"] == 0.88
+    assert face_evidence["outcome"] == "SIMILARITY_MEASURED"
+    assert "no match threshold" in face_evidence["limitations"][0]
+
+    # Forensic inability and exceptions stay distinct and never provide a score.
+    for mode, expected in (("unavailable", "UNAVAILABLE"), ("error", "ERROR")):
+        forensic_mode["value"] = mode
+        failed_evidence_resp = client.post(
+            "/api/v1/verify/document", headers=_hdr(users["admin"]),
+            files={"document": (f"{mode}.png", _make_png(), "image/png")},
+        )
+        assert failed_evidence_resp.status_code == 200
+        failed_evidence = failed_evidence_resp.json()["evidence"]["forensics"]
+        assert failed_evidence["status"] == expected
+        assert failed_evidence["forensic_score"] is None
+        assert failed_evidence_resp.json()["risk_score"] < 100
+
+    # Existing role rules: only Admin/Reviewer can decide; only Admin/Auditor read global audit.
+    review_url = f"/api/v1/screenings/{req_id}/review"
+    review_payload = {"decision": "Approved", "reason": "Synthetic evidence reviewed."}
+    assert client.post(review_url, headers=_hdr(users["analyst_a"]), json=review_payload).status_code == 403
+    assert client.post(review_url, headers=_hdr(users["auditor"]), json=review_payload).status_code == 403
+    assert client.post("/api/v1/audit/logs", headers=_hdr(users["analyst_a"]), json={}).status_code == 405
+    assert client.get("/api/v1/audit/logs", headers=_hdr(users["reviewer"])).status_code == 403
 
     # Audit logs must not contain raw Aadhaar number
     audit_resp = client.get("/api/v1/audit/logs", headers=_hdr(users["auditor"]))

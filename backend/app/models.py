@@ -97,6 +97,17 @@ class User(Base):
     )
 
 
+class WorkspaceSettings(Base):
+    """Singleton, application-enforced workspace policy (never secrets)."""
+    __tablename__ = "workspace_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    anonymize_exports: Mapped[bool] = mapped_column(nullable=False, default=True, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=now)
+    updated_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
 class RevokedToken(Base):
     __tablename__ = "revoked_tokens"
 

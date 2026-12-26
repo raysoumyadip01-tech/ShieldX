@@ -44,6 +44,7 @@ class VerificationResponse(BaseModel):
     validation: Optional[dict[str, Any]] = None
     anomalies: list[dict[str, Any]]
     explanations: dict[str, Any]
+    evidence: Optional[dict[str, Any]] = None
 
 
 class HistoryItem(BaseModel):

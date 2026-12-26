@@ -44,12 +44,14 @@ def test_postgres_and_postgresql_urls_convert_to_psycopg2_and_sqlite_fallback(
 ):
     import backend.app.database as db_mod
 
+    original_base = db_mod.Base
     _install_fake_psycopg2(monkeypatch)
 
     try:
         # 1. postgres:// -> postgresql+psycopg2://
         monkeypatch.setenv("DATABASE_URL", "postgres://u:p@db-host:5432/shieldx")
         importlib.reload(db_mod)
+        assert db_mod.Base is original_base
         assert db_mod.DATABASE_URL == "postgresql+psycopg2://u:p@db-host:5432/shieldx"
         assert db_mod.engine.dialect.name == "postgresql"
         assert db_mod.engine.dialect.driver == "psycopg2"
@@ -59,6 +61,7 @@ def test_postgres_and_postgresql_urls_convert_to_psycopg2_and_sqlite_fallback(
         # 2. postgresql:// -> postgresql+psycopg2://
         monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@db-host:5432/shieldx")
         importlib.reload(db_mod)
+        assert db_mod.Base is original_base
         assert db_mod.DATABASE_URL == "postgresql+psycopg2://u:p@db-host:5432/shieldx"
         assert db_mod.engine.dialect.name == "postgresql"
         assert db_mod.engine.dialect.driver == "psycopg2"
@@ -68,6 +71,7 @@ def test_postgres_and_postgresql_urls_convert_to_psycopg2_and_sqlite_fallback(
         # 3. Unset DATABASE_URL -> SQLite fallback preserved
         monkeypatch.delenv("DATABASE_URL", raising=False)
         importlib.reload(db_mod)
+        assert db_mod.Base is original_base
         assert db_mod.DATABASE_URL.startswith("sqlite:///")
         assert db_mod.engine.dialect.name == "sqlite"
         assert db_mod.connect_args == {"check_same_thread": False, "timeout": 30}

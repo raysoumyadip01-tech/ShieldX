@@ -9,11 +9,15 @@ DOCUMENT_EXT = {"jpg", "jpeg", "png", "pdf"}
 SELFIE_EXT = {"jpg", "jpeg", "png"}
 DOCUMENT_MIMES = {"image/jpeg", "image/png", "application/pdf"}
 SELFIE_MIMES = {"image/jpeg", "image/png"}
-MAX_FILE_SIZE = 10 * 1024 * 1024
-MAX_IMAGE_WIDTH = 8000
-MAX_IMAGE_HEIGHT = 8000
-MAX_IMAGE_PIXELS = 25_000_000
-MAX_PDF_PAGES = int(os.getenv("MAX_PDF_PAGES", "10"))
+MAX_FILE_SIZE = int(os.getenv("SHIELDX_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+MAX_IMAGE_WIDTH = int(os.getenv("SHIELDX_MAX_IMAGE_WIDTH", "8000"))
+MAX_IMAGE_HEIGHT = int(os.getenv("SHIELDX_MAX_IMAGE_HEIGHT", "8000"))
+MAX_IMAGE_PIXELS = int(os.getenv("SHIELDX_MAX_IMAGE_PIXELS", "25000000"))
+MAX_PDF_PAGES = int(os.getenv("SHIELDX_MAX_PDF_PAGES", os.getenv("MAX_PDF_PAGES", "10")))
+MAX_RENDERED_PAGE_WIDTH = int(os.getenv("SHIELDX_MAX_RENDERED_PAGE_WIDTH", "8000"))
+MAX_RENDERED_PAGE_HEIGHT = int(os.getenv("SHIELDX_MAX_RENDERED_PAGE_HEIGHT", "8000"))
+MAX_RENDERED_PAGE_PIXELS = int(os.getenv("SHIELDX_MAX_RENDERED_PAGE_PIXELS", "25000000"))
+MAX_TOTAL_PROCESSING_PIXELS = int(os.getenv("SHIELDX_MAX_TOTAL_PROCESSING_PIXELS", "100000000"))
 
 Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
@@ -122,6 +126,18 @@ def _validate_pdf_page_count(file_path: str) -> None:
                 "Encrypted or password-protected PDF files are not supported."
             )
         page_count = len(reader.pages)
+        total_pixels = 0
+        for page in reader.pages:
+            width = int(float(page.mediabox.width) * 2.5 + 0.999)
+            height = int(float(page.mediabox.height) * 2.5 + 0.999)
+            pixels = width * height
+            if width <= 0 or height <= 0:
+                raise ValueError("PDF contains invalid page dimensions.")
+            if width > MAX_RENDERED_PAGE_WIDTH or height > MAX_RENDERED_PAGE_HEIGHT or pixels > MAX_RENDERED_PAGE_PIXELS:
+                raise ValueError("PDF page render dimensions exceed configured limits.")
+            total_pixels += pixels
+            if total_pixels > MAX_TOTAL_PROCESSING_PIXELS:
+                raise ValueError("PDF total processing workload exceeds configured pixel limit.")
     except ImportError:
         with open(file_path, "rb") as f:
             raw = f.read()
@@ -147,7 +163,7 @@ async def save_upload_file_tmp(upload_file: UploadFile, tmp_dir: str):
             while chunk := await upload_file.read(1024 * 1024):
                 total += len(chunk)
                 if total > MAX_FILE_SIZE:
-                    raise ValueError("File exceeds the 10 MB size limit.")
+                    raise ValueError(f"File exceeds the {MAX_FILE_SIZE} byte size limit.")
                 buffer.write(chunk)
     except Exception:
         if os.path.exists(path):

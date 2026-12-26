@@ -5,20 +5,23 @@ def score(
     cross_document=None,
     validation_result=None,
 ):
-    ocr = 0.5 if ocr_confidence is None else max(0, min(1, ocr_confidence))
-    anomaly = 0 if anomaly_score is None else max(0, min(1, anomaly_score))
+    # Unknown inputs contribute no fabricated measurement. Their absence is
+    # disclosed in the explanation rather than treated as a clean finding.
+    ocr = None if ocr_confidence is None else max(0, min(1, ocr_confidence))
+    anomaly = None if anomaly_score is None else max(0, min(1, anomaly_score))
 
-    risk = anomaly * 60
+    risk = (anomaly * 60) if anomaly is not None else 0
     reasons = []
 
-    if anomaly > 0.4:
+    if anomaly is not None and anomaly > 0.4:
         reasons.append(
             f"Anomaly indicators detected (score={anomaly:.2f})."
         )
 
-    risk += (1 - ocr) * 25
+    if ocr is not None:
+        risk += (1 - ocr) * 25
 
-    if ocr < 0.6:
+    if ocr is not None and ocr < 0.6:
         reasons.append(
             f"Low OCR confidence ({ocr:.2f})."
         )
@@ -81,7 +84,12 @@ def score(
 
     value = int(max(0, min(100, risk)))
 
+    has_measurement = any(value is not None for value in (ocr, anomaly, face_similarity))
+    has_validation_evidence = bool(validation_findings)
     classification = (
+        "REVIEW_REQUIRED"
+        if not has_measurement and not has_validation_evidence
+        else
         "LOW_RISK"
         if value <= 30
         else "REVIEW_REQUIRED"
@@ -95,6 +103,8 @@ def score(
         "explanations": {
             "anomaly_score": anomaly_score if anomaly_score is not None else anomaly,
             "ocr_confidence": ocr,
+            "ocr_measurement_status": "UNAVAILABLE" if ocr is None else "AVAILABLE",
+            "anomaly_measurement_status": "UNAVAILABLE" if anomaly is None else "AVAILABLE",
             "face_similarity": face_similarity,
             "cross_document": cross_document,
             "validation_status": (validation_result or {}).get("overall_status"),
